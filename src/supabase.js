@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-// Javni podaci projekta. "anon" ključ smije biti u kodu: sve dozvole provodi baza (Row Level Security).
-// Administratorski "service_role" ključ NIKAD ne ide ovdje.
-const SUPABASE_URL = 'POSTAVI_SUPABASE_URL'
-const SUPABASE_ANON_KEY = 'POSTAVI_SUPABASE_ANON_KEY'
+// Javni podaci projekta. javni (publishable) ključ smije biti u kodu: sve dozvole provodi baza (Row Level Security).
+// Administratorski tajni (secret / service_role) ključ NIKAD ne ide ovdje.
+const SUPABASE_URL = 'https://wzhevfbievjfufosewvf.supabase.co'
+const SUPABASE_ANON_KEY = 'sb_publishable_Ioe9X98JkVJ0mlL7Odc39w_bENU7tR1'
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 

@@ -151,6 +151,10 @@ revoke all on public.profiles, public.groups, public.group_members, public.items
 revoke insert, update on public.profiles, public.groups, public.group_members from authenticated;
 revoke update on public.items from authenticated;
 
+grant usage on schema public to authenticated;
+grant select on public.profiles, public.groups, public.group_members, public.items to authenticated;
+grant insert, delete on public.items to authenticated;
+grant delete on public.groups, public.group_members to authenticated;
 grant update (display_name) on public.profiles to authenticated;
 grant update (name) on public.groups to authenticated;
 grant update (name, description, quantity, store, image_path, bought) on public.items to authenticated;
