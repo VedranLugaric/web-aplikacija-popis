@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useImageUrl } from './images.js'
 import { resizeImage } from './storage.js'
+import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
 
 const EMPTY = { name: '', description: '', quantity: '', store: '', image_path: null }
 
-export default function ItemForm({ initial, stores, onSave, onCancel }) {
+export default function ItemForm({ initial, onSave, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
     return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '' }
@@ -94,10 +95,11 @@ export default function ItemForm({ initial, stores, onSave, onCancel }) {
           </label>
           <label>
             Dućan
-            <input value={form.store} onChange={set('store')} list="stores" maxLength={60} placeholder="npr. Konzum" />
-            <datalist id="stores">
-              {stores.map((s) => <option key={s} value={s} />)}
-            </datalist>
+            <select value={form.store} onChange={set('store')}>
+              <option value="">Bilo koji</option>
+              {STORES.map((s) => <option key={s} value={s}>{s}</option>)}
+              {form.store && !STORES.includes(form.store) && <option value={form.store}>{form.store}</option>}
+            </select>
           </label>
         </div>
 

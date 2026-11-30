@@ -189,3 +189,26 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   max-width: calc(100% - 32px); background: #1d2321; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .9rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
 }
+
+/* ---------- Padajući popis dućana ---------- */
+.sheet select {
+  width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+  font: inherit; font-size: 16px; color: var(--text); background: #fafbfa;
+}
+.sheet select:focus { outline: 2px solid var(--green); border-color: transparent; }
+
+/* ---------- Filter po dućanu ---------- */
+.chips {
+  display: flex; gap: 8px; overflow-x: auto; margin: 0 -12px 12px; padding: 2px 12px 4px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 99px; border: 1px solid var(--border);
+  background: #fff; color: var(--text); font-size: .88rem; white-space: nowrap;
+}
+.chip.active { background: var(--green); border-color: var(--green); color: #fff; }
+.chip-count { font-size: .75rem; font-weight: 600; opacity: .75; }
+
+.menu-btn { width: 100%; padding: 13px; border-radius: 12px; font-weight: 600; font-size: 1rem; }

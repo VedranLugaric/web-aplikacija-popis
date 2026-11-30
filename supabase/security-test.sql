@@ -8,7 +8,7 @@ declare
   a uuid := '00000000-0000-0000-0000-0000000000a1';
   b uuid := '00000000-0000-0000-0000-0000000000b2';
   c uuid := '00000000-0000-0000-0000-0000000000c3';
-  g uuid; code text; n int; res text := '';
+  g uuid; g2 uuid; lst uuid; lst2 uuid; code text; n int; res text := '';
   item_a uuid;
 begin
   insert into auth.users (id, email, raw_user_meta_data, aud, role) values
@@ -24,13 +24,18 @@ begin
   g := public.create_group('Test');
   select invite_code into code from public.groups where id = g;
   res := res || 'A vidi kod=' || (code is not null) || '; ';
-  insert into public.items (group_id, name, created_by) values (g, 'Mlijeko', a) returning id into item_a;
+  select id into lst from public.lists where group_id = g;
+  res := res || 'A prvi popis=' || (lst is not null) || '; ';
+  insert into public.items (group_id, list_id, name, created_by) values (g, lst, 'Mlijeko', a) returning id into item_a;
 
   -- B (nije član)
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.items where group_id = g;  res := res || 'B stavke prije=' || n || '; ';
   select count(*) into n from public.groups;                     res := res || 'B grupe prije=' || n || '; ';
-  begin insert into public.items (group_id, name, created_by) values (g, 'X', b); res := res || 'B upis bez clanstva=PROSLO!; ';
+  select count(*) into n from public.lists;                      res := res || 'B popisi prije=' || n || '; ';
+  begin insert into public.lists (group_id, name, created_by) values (g, 'Uljez', b); res := res || 'B popis bez clanstva=PROSLO!; ';
+  exception when others then res := res || 'B popis bez clanstva=odbijen; '; end;
+  begin insert into public.items (group_id, list_id, name, created_by) values (g, lst, 'X', b); res := res || 'B upis bez clanstva=PROSLO!; ';
   exception when others then res := res || 'B upis bez clanstva=odbijen; '; end;
   begin insert into public.group_members (group_id, user_id) values (g, b); res := res || 'B samoupis=PROSLO!; ';
   exception when others then res := res || 'B samoupis=odbijen; '; end;
@@ -39,13 +44,15 @@ begin
   update public.items set name = 'hack' where id = item_a; get diagnostics n = row_count; res := res || 'B uredi tudje=' || n || '; ';
   perform public.join_group(code);
   select count(*) into n from public.items where group_id = g;  res := res || 'B stavke nakon poziva=' || n || '; ';
-  insert into public.items (group_id, name, created_by) values (g, 'Kruh', b);
+  insert into public.items (group_id, list_id, name, created_by) values (g, lst, 'Kruh', b);
+  insert into public.lists (group_id, name, created_by) values (g, 'Roštilj', b);
+  select count(*) into n from public.lists where group_id = g; res := res || 'B popisi nakon poziva=' || n || '; ';
   update public.items set bought = true where id = item_a; get diagnostics n = row_count; res := res || 'B oznaci kupljeno=' || n || '; ';
   begin update public.items set group_id = gen_random_uuid() where id = item_a; res := res || 'B premjesti stavku=PROSLO!; ';
   exception when others then res := res || 'B premjesti stavku=odbijen; '; end;
   begin update public.groups set owner_id = b where id = g; res := res || 'B preuzmi vlasnistvo=PROSLO!; ';
   exception when others then res := res || 'B preuzmi vlasnistvo=odbijen; '; end;
-  begin insert into public.items (group_id, name, created_by) values (g, 'Lazni autor', a); res := res || 'B lazni autor=PROSLO!; ';
+  begin insert into public.items (group_id, list_id, name, created_by) values (g, lst, 'Lazni autor', a); res := res || 'B lazni autor=PROSLO!; ';
   exception when others then res := res || 'B lazni autor=odbijen; '; end;
   begin perform public.regenerate_invite(g); res := res || 'B nova pozivnica=PROSLO!; ';
   exception when others then res := res || 'B nova pozivnica=odbijen; '; end;
@@ -61,6 +68,11 @@ begin
   res := res || 'C slika tudje grupe=' || public.is_member_path(g::text || '/x.jpg') || '; ';
   res := res || 'C losa putanja=' || public.is_member_path('../nesto') || '; ';
   delete from public.items where group_id = g; get diagnostics n = row_count; res := res || 'C brisi tudje=' || n || '; ';
+  delete from public.lists where group_id = g; get diagnostics n = row_count; res := res || 'C brisi tudje popise=' || n || '; ';
+  g2 := public.create_group('C grupa');
+  select id into lst2 from public.lists where group_id = g2;
+  begin insert into public.items (group_id, list_id, name, created_by) values (g2, lst, 'Podmetnuto', c); res := res || 'C stavka na tudji popis=PROSLO!; ';
+  exception when others then res := res || 'C stavka na tudji popis=odbijen; '; end;
 
   -- A uklanja B
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -71,6 +83,8 @@ begin
   set local role anon;
   begin select count(*) into n from public.items; res := res || 'anon citanje=PROSLO(' || n || ')!; ';
   exception when others then res := res || 'anon citanje=odbijen; '; end;
+  begin select count(*) into n from public.lists; res := res || 'anon popisi=PROSLO(' || n || ')!; ';
+  exception when others then res := res || 'anon popisi=odbijen; '; end;
   begin perform public.create_group('anon'); res := res || 'anon grupa=PROSLO!; ';
   exception when others then res := res || 'anon grupa=odbijen; '; end;
 
