@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Graphify graf znanja (lokalno, ne commitati)
+graphify-out/
+
+.claude/settings.local.json
