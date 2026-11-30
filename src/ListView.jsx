@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
 import { removeImages, useImageUrl } from './images.js'
+import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
 import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
 
@@ -239,6 +240,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
 
       {menu && list && (
         <div className="sheet-backdrop" onClick={() => setMenu(false)}>
+          <BackClose onClose={() => setMenu(false)} />
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2>{list.name}</h2>
             <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>
@@ -257,6 +259,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
 
       {preview && (
         <div className="lightbox" onClick={() => setPreview(null)}>
+          <BackClose onClose={() => setPreview(null)} />
           <img src={preview} alt="" />
         </div>
       )}

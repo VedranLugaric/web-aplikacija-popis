@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useImageUrl } from './images.js'
+import { useBackToClose } from './nav.js'
 import { resizeImage } from './storage.js'
 import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
@@ -15,6 +16,7 @@ export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
   const [removed, setRemoved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useBackToClose(onCancel)
 
   const savedUrl = useImageUrl(removed ? null : form.image_path)
   const [newUrl, setNewUrl] = useState(null)

@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useBackToClose } from './nav.js'
 import { IMAGE_BUCKET, appUrl, errorText, supabase } from './supabase.js'
 
 export default function GroupSettings({ group, members, user, onClose, onChanged, onLeft, onNotice }) {
   const [code, setCode] = useState(group.invite_code)
   const [busy, setBusy] = useState(false)
+  useBackToClose(onClose)
   const isOwner = group.owner_id === user.id
   const link = `${appUrl()}?pozivnica=${code}`
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
 import { removeImages } from './images.js'
+import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
@@ -69,6 +70,14 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
     return error
   }
 
+  async function trashList(list) {
+    if (!confirm(`Premjestiti popis "${list.name}" u smeće? Možete ga vratiti u roku od 1 dana.`)) return
+    const { error } = await supabase.rpc('trash_list', { lid: list.id })
+    if (error) return onNotice(errorText(error))
+    onNotice(`Popis "${list.name}" je u smeću.`)
+    load()
+  }
+
   async function restore(list) {
     const { error } = await supabase.rpc('restore_list', { lid: list.id })
     if (error) return onNotice(errorText(error))
@@ -119,12 +128,13 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
             {lists.map((l) => {
               const open = l.items[0]?.count ?? 0
               return (
-                <li key={l.id}>
+                <li key={l.id} className="list-row">
                   <button className="group-card" onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
                     <span className="group-meta">{open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}</span>
                     <span className="chevron">›</span>
                   </button>
+                  <button className="list-delete" onClick={() => trashList(l)} aria-label={`Premjesti popis ${l.name} u smeće`}>✕</button>
                 </li>
               )
             })}
@@ -144,6 +154,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
 
       {trashOpen && (
         <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>
+          <BackClose onClose={() => setTrashOpen(false)} />
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2>Smeće</h2>
             <p className="hint">Obrisani popisi ostaju ovdje 1 dan, a zatim se trajno brišu.</p>

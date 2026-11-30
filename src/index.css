@@ -258,3 +258,12 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   .item, .mark, .sheet { transition: none !important; animation: none !important; }
 }
 .delete-item { align-self: flex-start; padding: 4px 0; }
+
+/* ---------- Brisanje popisa (kućica s ✕) ---------- */
+.list-row { display: flex; gap: 8px; align-items: stretch; }
+.list-row .group-card { flex: 1; min-width: 0; }
+.list-delete {
+  flex: none; width: 48px; border-radius: 14px; border: 1px solid var(--border);
+  background: #fff; color: var(--muted); font-size: 1rem;
+}
+.list-delete:active { background: #fdecea; border-color: #f1c4bf; color: var(--danger); }
