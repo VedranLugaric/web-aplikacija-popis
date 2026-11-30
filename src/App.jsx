@@ -1,115 +1,78 @@
-import { useEffect, useMemo, useState } from 'react'
-import ItemForm from './ItemForm.jsx'
-import { loadItems, saveItems } from './storage.js'
+import { useCallback, useEffect, useState } from 'react'
+import Auth, { NewPassword } from './Auth.jsx'
+import Groups from './Groups.jsx'
+import GroupView from './GroupView.jsx'
+import { errorText, supabase } from './supabase.js'
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+const INVITE_KEY = 'popis:pozivnica'
+const GROUP_KEY = 'popis:grupa'
+
+// Poveznica za poziv: ...?pozivnica=KOD – kod se pamti dok se korisnik ne prijavi
+;(function readInviteFromUrl() {
+  const params = new URLSearchParams(window.location.search)
+  const code = params.get('pozivnica')
+  if (!code) return
+  localStorage.setItem(INVITE_KEY, code)
+  params.delete('pozivnica')
+  const rest = params.toString()
+  window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
+})()
 
 export default function App() {
-  const [items, setItems] = useState(loadItems)
-  const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka, stavka = uređivanje
-  const [warning, setWarning] = useState('')
-  const [preview, setPreview] = useState(null)
+  const [session, setSession] = useState(undefined) // undefined = još se učitava
+  const [recovery, setRecovery] = useState(false)
+  const [groupId, setGroupId] = useState(() => localStorage.getItem(GROUP_KEY))
+  const [notice, setNotice] = useState('')
+  const closeGroup = useCallback(() => setGroupId(null), [])
 
   useEffect(() => {
-    setWarning(saveItems(items) ? '' : 'Memorija je puna – posljednje promjene nisu spremljene. Uklonite neke slike.')
-  }, [items])
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s)
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      if (event === 'SIGNED_OUT') setGroupId(null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
 
-  const stores = useMemo(
-    () => [...new Set(items.map((i) => i.store).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hr')),
-    [items]
-  )
+  useEffect(() => {
+    if (groupId) localStorage.setItem(GROUP_KEY, groupId)
+    else localStorage.removeItem(GROUP_KEY)
+  }, [groupId])
 
-  const open = items.filter((i) => !i.bought)
-  const bought = items.filter((i) => i.bought)
+  // Nakon prijave iskoristi spremljenu pozivnicu
+  const userId = session?.user?.id
+  useEffect(() => {
+    if (!userId) return
+    const code = localStorage.getItem(INVITE_KEY)
+    if (!code) return
+    localStorage.removeItem(INVITE_KEY)
+    supabase.rpc('join_group', { code }).then(({ data, error }) => {
+      if (error) setNotice(errorText(error))
+      else {
+        setGroupId(data)
+        setNotice('Pridružili ste se grupi.')
+      }
+    })
+  }, [userId])
 
-  function save(data) {
-    if (data.id) {
-      setItems((list) => list.map((i) => (i.id === data.id ? { ...i, ...data } : i)))
-    } else {
-      setItems((list) => [{ ...data, id: newId(), bought: false, createdAt: Date.now() }, ...list])
-    }
-    setEditing(null)
-  }
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(''), 4000)
+    return () => clearTimeout(t)
+  }, [notice])
 
-  const toggle = (id) => setItems((list) => list.map((i) => (i.id === id ? { ...i, bought: !i.bought } : i)))
-  const remove = (id) => setItems((list) => list.filter((i) => i.id !== id))
-  const clearBought = () => {
-    if (confirm(`Obrisati sve kupljene stavke (${bought.length})?`)) {
-      setItems((list) => list.filter((i) => !i.bought))
-    }
-  }
-
-  const itemProps = { onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
+  let screen
+  if (session === undefined) screen = <div className="loading">Učitavanje…</div>
+  else if (recovery) screen = <NewPassword onDone={() => { setRecovery(false); setNotice('Lozinka je promijenjena.') }} />
+  else if (!session) screen = <Auth hasInvite={!!localStorage.getItem(INVITE_KEY)} />
+  else if (groupId) screen = <GroupView key={groupId} groupId={groupId} user={session.user} onBack={closeGroup} onNotice={setNotice} />
+  else screen = <Groups user={session.user} onOpen={setGroupId} onNotice={setNotice} />
 
   return (
     <div className="app">
-      <header>
-        <h1>🛒 Popis za kupovinu</h1>
-        <span className="count">{open.length} za kupiti</span>
-      </header>
-
-      {warning && <p className="warning">{warning}</p>}
-
-      <main>
-        {items.length === 0 && (
-          <p className="empty">Popis je prazan.<br />Dodajte prvu stavku gumbom +.</p>
-        )}
-
-        <ul className="list">
-          {open.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
-        </ul>
-
-        {bought.length > 0 && (
-          <>
-            <div className="section-title">
-              <span>Kupljeno ({bought.length})</span>
-              <button className="link" onClick={clearBought}>Obriši kupljeno</button>
-            </div>
-            <ul className="list">
-              {bought.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
-            </ul>
-          </>
-        )}
-      </main>
-
-      <button className="fab" onClick={() => setEditing({})} aria-label="Dodaj stavku">+</button>
-
-      {editing && <ItemForm initial={editing} stores={stores} onSave={save} onCancel={() => setEditing(null)} />}
-
-      {preview && (
-        <div className="lightbox" onClick={() => setPreview(null)}>
-          <img src={preview} alt="" />
-        </div>
-      )}
+      {screen}
+      {notice && <div className="toast" onClick={() => setNotice('')}>{notice}</div>}
     </div>
-  )
-}
-
-function Item({ item, onToggle, onEdit, onRemove, onPreview }) {
-  return (
-    <li className={`item${item.bought ? ' bought' : ''}`}>
-      <button
-        className="check"
-        onClick={() => onToggle(item.id)}
-        aria-label={item.bought ? 'Označi kao nekupljeno' : 'Označi kao kupljeno'}
-      >
-        {item.bought ? '✓' : ''}
-      </button>
-
-      {item.image && (
-        <img className="thumb" src={item.image} alt="" onClick={() => onPreview(item.image)} />
-      )}
-
-      <div className="body" onClick={() => onEdit(item)}>
-        <div className="name">
-          {item.name}
-          {item.quantity && <span className="qty">{item.quantity}</span>}
-        </div>
-        {item.description && <div className="desc">{item.description}</div>}
-        {item.store && <div className="store">📍 {item.store}</div>}
-      </div>
-
-      <button className="delete" onClick={() => onRemove(item.id)} aria-label="Obriši">✕</button>
-    </li>
   )
 }

@@ -89,14 +89,14 @@ main { padding: 12px; }
 }
 @keyframes up { from { transform: translateY(100%); } }
 .sheet h2 { margin: 0 0 4px; font-size: 1.15rem; }
-.sheet label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); flex: 1; min-width: 0; }
+
 .sheet input, .sheet textarea {
   width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
   color: var(--text); background: #fafbfa; resize: vertical;
 }
 .sheet input:focus, .sheet textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .row { display: flex; gap: 10px; }
-.error { margin: -6px 0 0; color: var(--danger); font-size: .85rem; }
+
 
 .sheet .image-btn {
   flex-direction: row; justify-content: center; align-items: center;
@@ -116,3 +116,76 @@ main { padding: 12px; }
   display: flex; align-items: center; justify-content: center; padding: 16px;
 }
 .lightbox img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+
+/* ---------- Prijava ---------- */
+.auth { padding: calc(40px + env(safe-area-inset-top)) 16px 32px; text-align: center; }
+.auth h1 { font-size: 1.4rem; margin: 6px 0 20px; }
+.auth-logo { font-size: 3rem; }
+.auth .form { text-align: left; }
+.auth-links { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 4px; }
+
+.card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px 16px; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.form h2 { margin: 0; font-size: 1.15rem; }
+.form label, .sheet label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); flex: 1; min-width: 0; }
+.form input {
+  width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); background: #fafbfa;
+}
+.form input:focus { outline: 2px solid var(--green); border-color: transparent; }
+.form .primary, .new-group .primary { padding: 13px; border-radius: 12px; font-weight: 600; font-size: 1rem; }
+button:disabled { opacity: .6; cursor: default; }
+
+.text-btn { border: none; background: none; color: var(--green); font-size: .9rem; padding: 8px; }
+.info { margin: 0; padding: 10px 12px; background: var(--green-light); color: var(--green); border-radius: 10px; font-size: .9rem; }
+.notice { margin: 0 0 16px; padding: 10px 12px; background: #fff7e0; border-radius: 10px; font-size: .9rem; }
+.error { margin: 0; color: var(--danger); font-size: .85rem; }
+.loading { text-align: center; color: var(--muted); margin-top: 30vh; }
+main .loading { margin-top: 20vh; }
+
+/* ---------- Zaglavlje ---------- */
+header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-btn {
+  border: none; background: rgba(255, 255, 255, .15); color: #fff;
+  padding: 7px 12px; border-radius: 99px; font-size: .9rem; flex: none;
+}
+.header-btn.back { background: none; font-size: 2rem; line-height: 1; padding: 0 12px 4px 0; }
+.sub-count { font-size: .85rem; color: var(--muted); margin: 2px 4px 10px; }
+
+/* ---------- Grupe ---------- */
+.hello { margin: 4px 4px 14px; font-weight: 600; }
+.empty-small { color: var(--muted); text-align: center; margin: 24px 8px; line-height: 1.5; }
+.group-card {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto;
+  text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; color: var(--text);
+}
+.group-name { font-weight: 600; font-size: 1.05rem; }
+.group-meta { font-size: .82rem; color: var(--muted); grid-row: 2; }
+.chevron { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 1.6rem; color: var(--muted); }
+.new-group { margin-top: 20px; }
+.new-group input { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fafbfa; }
+
+/* ---------- Stavke ---------- */
+.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+.img-placeholder { background: #e9edeb; border-radius: 10px; width: 96px; height: 96px; }
+.thumb.img-placeholder { width: 52px; height: 52px; }
+
+/* ---------- Postavke grupe ---------- */
+.sheet section { border-top: 1px solid var(--border); padding-top: 12px; }
+.sheet h3 { margin: 0 0 6px; font-size: .95rem; }
+.hint { margin: 0 0 10px; font-size: .85rem; color: var(--muted); }
+.invite { display: flex; gap: 8px; }
+.invite input { flex: 1; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 10px; font-size: .8rem; color: var(--muted); }
+.primary.small { padding: 10px 14px; border-radius: 10px; font-weight: 600; }
+.members { list-style: none; margin: 0; padding: 0; }
+.members li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.members li:last-child { border-bottom: none; }
+.badge { margin-left: 8px; font-size: .72rem; color: var(--green); background: var(--green-light); padding: 1px 8px; border-radius: 99px; }
+.danger { background: #fff; color: var(--danger); border: 1px solid #f1c4bf; }
+
+/* ---------- Obavijest ---------- */
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 30;
+  max-width: calc(100% - 32px); background: #1d2321; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .9rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
+}

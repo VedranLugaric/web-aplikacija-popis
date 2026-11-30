@@ -1,24 +1,5 @@
-const KEY = 'popis-za-kupovinu:stavke'
-
-export function loadItems() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? []
-  } catch {
-    return []
-  }
-}
-
-export function saveItems(items) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(items))
-    return true
-  } catch {
-    return false // npr. memorija puna zbog slika
-  }
-}
-
-// Smanji sliku (max 800 px) i spremi kao JPEG data URL da stane u localStorage
-export function resizeImage(file, maxSize = 800, quality = 0.75) {
+// Smanji sliku (max 1000 px) i pretvori u JPEG prije slanja na poslužitelj
+export function resizeImage(file, maxSize = 1000, quality = 0.75) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
@@ -29,7 +10,11 @@ export function resizeImage(file, maxSize = 800, quality = 0.75) {
       canvas.height = Math.round(img.height * scale)
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
       URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', quality))
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Slika se ne može obraditi'))),
+        'image/jpeg',
+        quality
+      )
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
@@ -37,4 +22,9 @@ export function resizeImage(file, maxSize = 800, quality = 0.75) {
     }
     img.src = url
   })
+}
+
+export function randomId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
