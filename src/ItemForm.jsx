@@ -6,7 +6,7 @@ import { errorText } from './supabase.js'
 
 const EMPTY = { name: '', description: '', quantity: '', store: '', image_path: null }
 
-export default function ItemForm({ initial, onSave, onCancel }) {
+export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
     return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '' }
@@ -116,6 +116,10 @@ export default function ItemForm({ initial, onSave, onCancel }) {
         )}
 
         {error && <p className="error">{error}</p>}
+
+        {onDelete && (
+          <button type="button" className="link delete-item" onClick={onDelete} disabled={busy}>Obriši stavku</button>
+        )}
 
         <div className="actions">
           <button type="button" className="secondary" onClick={onCancel} disabled={busy}>Odustani</button>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
 import { removeImages, useImageUrl } from './images.js'
 import { randomId } from './storage.js'
@@ -6,6 +6,7 @@ import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
+const UNDO_MS = 4000
 
 export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   const [list, setList] = useState(null)
@@ -15,6 +16,10 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka
   const [menu, setMenu] = useState(false)
   const [preview, setPreview] = useState(null)
+  const [undo, setUndo] = useState(null) // stavka koja čeka brisanje
+
+  // Brisanje čeka nekoliko sekundi da se može poništiti
+  const pending = useRef(null) // { item, timer }
 
   const upsert = useCallback(
     (row) => setItems((l) => {
@@ -26,12 +31,12 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
 
   const load = useCallback(async () => {
     const [l, m, it] = await Promise.all([
-      supabase.from('lists').select('id, name, group_id').eq('id', listId).maybeSingle(),
+      supabase.from('lists').select('id, name, group_id, deleted_at').eq('id', listId).maybeSingle(),
       supabase.from('group_members').select('user_id, profiles(display_name)').eq('group_id', groupId),
       supabase.from('items').select('*').eq('list_id', listId).order('created_at', { ascending: false }),
     ])
-    if (!l.error && !l.data) {
-      onNotice('Popis više ne postoji.')
+    if (!l.error && (!l.data || l.data.deleted_at)) {
+      onNotice(l.data ? 'Popis je premješten u smeće.' : 'Popis više ne postoji.')
       return onBack()
     }
     if (l.error || m.error || it.error) return onNotice(errorText(l.error || m.error || it.error))
@@ -57,27 +62,28 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     }
   }, [listId, load, upsert])
 
+  // Pri izlasku s popisa izvrši brisanje koje još čeka
+  useEffect(() => () => flushDelete(), []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const hiddenId = undo?.id
+  const shown = (items ?? []).filter((i) => i.id !== hiddenId)
+
   // Dućani koji se pojavljuju na ovom popisu (za filter)
   const storeChips = useMemo(() => {
-    const all = items ?? []
-    const stores = [...new Set(all.map((i) => i.store).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hr'))
-    const count = (fn) => all.filter((i) => !i.bought && fn(i)).length
+    const stores = [...new Set(shown.map((i) => i.store).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'hr'))
+    const count = (fn) => shown.filter((i) => !i.bought && fn(i)).length
     const chips = stores.map((s) => ({ key: s, label: s, count: count((i) => i.store === s) }))
-    if (stores.length && all.some((i) => !i.store)) chips.push({ key: NONE, label: 'Bez dućana', count: count((i) => !i.store) })
+    if (stores.length && shown.some((i) => !i.store)) chips.push({ key: NONE, label: 'Bez dućana', count: count((i) => !i.store) })
     return chips
-  }, [items])
+  }, [shown])
 
-  // Ako filtrirani dućan nestane s popisa, vrati na "Svi"
   useEffect(() => {
     if (filter !== ALL && !storeChips.some((c) => c.key === filter)) setFilter(ALL)
   }, [storeChips, filter])
 
-  const visible = (items ?? []).filter((i) =>
-    filter === ALL ? true : filter === NONE ? !i.store : i.store === filter
-  )
-  const open = visible.filter((i) => !i.bought)
-  const bought = visible.filter((i) => i.bought)
-  const openTotal = (items ?? []).filter((i) => !i.bought).length
+  const visible = shown.filter((i) => (filter === ALL ? true : filter === NONE ? !i.store : i.store === filter))
+  const marked = visible.filter((i) => i.bought)
+  const openTotal = shown.filter((i) => !i.bought).length
 
   async function save(fields, { newImage, removed }) {
     const old = fields.id ? items.find((i) => i.id === fields.id)?.image_path ?? null : null
@@ -114,26 +120,49 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     }
   }
 
-  async function remove(item) {
-    setItems((l) => l.filter((i) => i.id !== item.id))
+  async function reallyDelete(item) {
     const { error } = await supabase.from('items').delete().eq('id', item.id)
-    if (error) {
-      upsert(item)
-      return onNotice(errorText(error))
-    }
+    if (error) return onNotice(errorText(error))
+    setItems((l) => (l ?? []).filter((i) => i.id !== item.id))
     removeImages([item.image_path])
   }
 
-  async function clearBought() {
-    if (!confirm(`Obrisati kupljene stavke (${bought.length})?`)) return
-    const ids = bought.map((i) => i.id)
+  function flushDelete() {
+    const p = pending.current
+    if (!p) return
+    clearTimeout(p.timer)
+    pending.current = null
+    reallyDelete(p.item)
+  }
+
+  function remove(item) {
+    flushDelete()
+    const timer = setTimeout(() => {
+      pending.current = null
+      setUndo(null)
+      reallyDelete(item)
+    }, UNDO_MS)
+    pending.current = { item, timer }
+    setUndo(item)
+    setEditing(null)
+  }
+
+  function undoDelete() {
+    if (pending.current) clearTimeout(pending.current.timer)
+    pending.current = null
+    setUndo(null)
+  }
+
+  async function clearMarked() {
+    if (!confirm(`Ukloniti označene stavke s popisa (${marked.length})?`)) return
+    const ids = marked.map((i) => i.id)
     setItems((l) => l.filter((i) => !ids.includes(i.id)))
     const { error } = await supabase.from('items').delete().in('id', ids)
     if (error) {
       onNotice(errorText(error))
       return load()
     }
-    removeImages(bought.map((i) => i.image_path))
+    removeImages(marked.map((i) => i.image_path))
   }
 
   async function rename() {
@@ -145,14 +174,11 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     setList({ ...list, name: name.slice(0, 60) })
   }
 
-  async function deleteList() {
+  async function trashList() {
     setMenu(false)
-    if (!confirm(`Trajno obrisati popis "${list.name}" i sve stavke na njemu? Ovo se ne može poništiti.`)) return
-    const images = (items ?? []).map((i) => i.image_path)
-    const { error } = await supabase.from('lists').delete().eq('id', listId)
+    const { error } = await supabase.rpc('trash_list', { lid: listId })
     if (error) return onNotice(errorText(error))
-    removeImages(images)
-    onNotice('Popis je obrisan.')
+    onNotice(`Popis "${list.name}" je u smeću. Možete ga vratiti u roku od 1 dana.`)
     onBack()
   }
 
@@ -183,41 +209,49 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
 
         {items === null ? (
           <p className="loading">Učitavanje…</p>
-        ) : items.length === 0 ? (
+        ) : shown.length === 0 ? (
           <p className="empty">Popis je prazan.<br />Dodajte prvu stavku gumbom +.</p>
         ) : visible.length === 0 ? (
           <p className="empty-small">Nema stavki za ovaj dućan.</p>
         ) : null}
 
         <ul className="list">
-          {open.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
+          {visible.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
         </ul>
 
-        {bought.length > 0 && (
-          <>
-            <div className="section-title">
-              <span>Kupljeno ({bought.length})</span>
-              <button className="link" onClick={clearBought}>Obriši kupljeno</button>
-            </div>
-            <ul className="list">
-              {bought.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
-            </ul>
-          </>
+        {visible.length > 0 && <p className="swipe-hint">Povucite stavku lijevo ili desno za brisanje.</p>}
+
+        {marked.length > 0 && (
+          <button className="clear-marked" onClick={clearMarked}>Ukloni označene ({marked.length})</button>
         )}
       </main>
 
       <button className="fab" onClick={() => setEditing(newItemDefaults)} aria-label="Dodaj stavku" disabled={!list}>+</button>
 
-      {editing && <ItemForm initial={editing} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <ItemForm
+          initial={editing}
+          onSave={save}
+          onDelete={editing.id ? () => remove(editing) : null}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       {menu && list && (
         <div className="sheet-backdrop" onClick={() => setMenu(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2>{list.name}</h2>
             <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>
-            <button className="danger menu-btn" onClick={deleteList}>Obriši popis</button>
+            <button className="danger menu-btn" onClick={trashList}>Premjesti u smeće</button>
             <button className="secondary menu-btn" onClick={() => setMenu(false)}>Zatvori</button>
           </div>
+        </div>
+      )}
+
+      {undo && (
+        <div className="toast undo-toast" role="status" aria-live="polite">
+          <span>Obrisano: {undo.name}</span>
+          <button onClick={undoDelete}>Poništi</button>
         </div>
       )}
 
@@ -230,41 +264,103 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   )
 }
 
+const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
+
 function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
   const imageUrl = useImageUrl(item.image_path)
   const author = names[item.created_by]
+  const [dx, setDx] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+  const drag = useRef(null) // { x, y, id, horizontal, width }
+  const moved = useRef(false)
+
+  function onPointerDown(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (e.target.closest('button')) return
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null, width: e.currentTarget.offsetWidth }
+    moved.current = false
+  }
+
+  function onPointerMove(e) {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    const mx = e.clientX - d.x
+    const my = e.clientY - d.y
+    if (d.horizontal === null) {
+      if (Math.abs(mx) < 8 && Math.abs(my) < 8) return
+      d.horizontal = Math.abs(mx) > Math.abs(my)
+      if (!d.horizontal) return (drag.current = null) // okomito = skrolanje
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    moved.current = true
+    setDx(mx)
+  }
+
+  function onPointerUp(e) {
+    const d = drag.current
+    drag.current = null
+    if (!d || !d.horizontal) return
+    if (Math.abs(dx) > d.width * SWIPE_RATIO) {
+      setLeaving(true)
+      setDx(Math.sign(dx) * d.width * 1.1)
+      setTimeout(() => onRemove(item), 180)
+    } else {
+      setDx(0)
+    }
+  }
+
+  function onClickBody() {
+    if (moved.current) return (moved.current = false)
+    onEdit(item)
+  }
+
+  const dragging = drag.current?.horizontal
+  const side = dx > 0 ? 'left' : 'right'
 
   return (
-    <li className={`item${item.bought ? ' bought' : ''}`}>
-      <button
-        className="check"
-        onClick={() => onToggle(item)}
-        aria-label={item.bought ? 'Označi kao nekupljeno' : 'Označi kao kupljeno'}
+    <li className={`swipe-row swipe-${side}${dx ? " swiping" : ""}`}>
+      <span className="swipe-label" aria-hidden="true">Obriši</span>
+      <div
+        className={`item${item.bought ? ' bought' : ''}`}
+        style={{
+          transform: dx ? `translateX(${dx}px)` : undefined,
+          transition: dragging ? 'none' : undefined,
+          opacity: leaving ? 0 : undefined,
+        }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => { drag.current = null; setDx(0) }}
       >
-        {item.bought ? '✓' : ''}
-      </button>
-
-      {item.image_path && (
-        imageUrl
-          ? <img className="thumb" src={imageUrl} alt="" onClick={() => onPreview(imageUrl)} />
-          : <div className="thumb img-placeholder" />
-      )}
-
-      <div className="body" onClick={() => onEdit(item)}>
-        <div className="name">
-          {item.name}
-          {item.quantity && <span className="qty">{item.quantity}</span>}
-        </div>
-        {item.description && <div className="desc">{item.description}</div>}
-        {(item.store || author) && (
-          <div className="meta">
-            {item.store && <span>📍 {item.store}</span>}
-            {author && <span>👤 {author}</span>}
-          </div>
+        {item.image_path && (
+          imageUrl
+            ? <img className="thumb" src={imageUrl} alt="" width="52" height="52" onClick={() => !moved.current && onPreview(imageUrl)} />
+            : <div className="thumb img-placeholder" />
         )}
-      </div>
 
-      <button className="delete" onClick={() => onRemove(item)} aria-label="Obriši">✕</button>
+        <div className="body" onClick={onClickBody}>
+          <div className="name">
+            {item.name}
+            {item.quantity && <span className="qty">{item.quantity}</span>}
+          </div>
+          {item.description && <div className="desc">{item.description}</div>}
+          {(item.store || author) && (
+            <div className="meta">
+              {item.store && <span>📍 {item.store}</span>}
+              {author && <span>👤 {author}</span>}
+            </div>
+          )}
+        </div>
+
+        <button
+          className="mark"
+          onClick={() => onToggle(item)}
+          aria-pressed={item.bought}
+          aria-label={item.bought ? `Odznači ${item.name}` : `Označi ${item.name} kao uzeto`}
+        >
+          ✓
+        </button>
+      </div>
     </li>
   )
 }

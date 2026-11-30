@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
+import { removeImages } from './images.js'
 import { errorText, supabase } from './supabase.js'
+
+const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
 export default function GroupView({ groupId, user, onBack, onOpenList, onNotice }) {
   const [group, setGroup] = useState(null)
@@ -9,9 +12,11 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
   const [settings, setSettings] = useState(false)
+  const [trash, setTrash] = useState([])
+  const [trashOpen, setTrashOpen] = useState(false)
 
   const load = useCallback(async () => {
-    const [g, m, l] = await Promise.all([
+    const [g, m, l, t] = await Promise.all([
       supabase.from('groups').select('id, name, owner_id, invite_code').eq('id', groupId).maybeSingle(),
       supabase.from('group_members').select('user_id, role, profiles(display_name)').eq('group_id', groupId),
       supabase
@@ -19,16 +24,28 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         .select('id, name, items(count)')
         .eq('group_id', groupId)
         .eq('items.bought', false)
+        .is('deleted_at', null)
         .order('created_at'),
+      supabase
+        .from('lists')
+        .select('id, name, deleted_at, items(count)')
+        .eq('group_id', groupId)
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false }),
     ])
     if (!g.error && !g.data) {
       onNotice('Više niste član te grupe.')
       return onBack()
     }
-    if (g.error || m.error || l.error) return onNotice(errorText(g.error || m.error || l.error))
+    if (g.error || m.error || l.error || t.error) return onNotice(errorText(g.error || m.error || l.error || t.error))
     setGroup(g.data)
     setMembers(m.data)
     setLists(l.data)
+
+    // Popisi stariji od 1 dana u smeću brišu se trajno (baza to radi i sama svaki sat)
+    const expired = t.data.filter((x) => Date.now() - new Date(x.deleted_at).getTime() > TRASH_DAYS_MS)
+    setTrash(t.data.filter((x) => !expired.includes(x)))
+    if (expired.length) purge(expired.map((x) => x.id))
   }, [groupId, onBack, onNotice])
 
   useEffect(() => {
@@ -44,6 +61,27 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [groupId, load])
+
+  async function purge(ids) {
+    const { data: rows } = await supabase.from('items').select('image_path').in('list_id', ids).not('image_path', 'is', null)
+    const { error } = await supabase.from('lists').delete().in('id', ids)
+    if (!error) removeImages((rows ?? []).map((r) => r.image_path))
+    return error
+  }
+
+  async function restore(list) {
+    const { error } = await supabase.rpc('restore_list', { lid: list.id })
+    if (error) return onNotice(errorText(error))
+    onNotice(`Popis "${list.name}" je vraćen.`)
+    load()
+  }
+
+  async function deleteNow(list) {
+    if (!confirm(`Trajno obrisati popis "${list.name}"? Ovo se ne može poništiti.`)) return
+    const error = await purge([list.id])
+    if (error) return onNotice(errorText(error))
+    load()
+  }
 
   async function create(e) {
     e.preventDefault()
@@ -93,12 +131,44 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
           </ul>
         )}
 
+        {trash.length > 0 && (
+          <button className="trash-link" onClick={() => setTrashOpen(true)}>🗑 Smeće ({trash.length})</button>
+        )}
+
         <form className="card form new-group" onSubmit={create}>
           <h2>Novi popis</h2>
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Tjedna kupovina, Roštilj…" maxLength={60} />
           <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
         </form>
       </main>
+
+      {trashOpen && (
+        <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>Smeće</h2>
+            <p className="hint">Obrisani popisi ostaju ovdje 1 dan, a zatim se trajno brišu.</p>
+            {trash.length === 0 ? (
+              <p className="empty-small">Smeće je prazno.</p>
+            ) : (
+              <ul className="members">
+                {trash.map((l) => (
+                  <li key={l.id}>
+                    <span>
+                      {l.name}
+                      <span className="trash-meta">{timeLeft(l.deleted_at)}</span>
+                    </span>
+                    <span className="trash-actions">
+                      <button className="text-btn" onClick={() => restore(l)}>Vrati</button>
+                      <button className="link" onClick={() => deleteNow(l)}>Obriši</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="secondary menu-btn" onClick={() => setTrashOpen(false)}>Zatvori</button>
+          </div>
+        </div>
+      )}
 
       {settings && group && (
         <GroupSettings
@@ -113,4 +183,10 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
       )}
     </>
   )
+}
+
+function timeLeft(deletedAt) {
+  const ms = new Date(deletedAt).getTime() + TRASH_DAYS_MS - Date.now()
+  const h = Math.max(0, Math.floor(ms / 3600000))
+  return h >= 1 ? `briše se za ${h} h` : 'briše se uskoro'
 }
