@@ -8,7 +8,7 @@ declare
   a uuid := '00000000-0000-0000-0000-0000000000a1';
   b uuid := '00000000-0000-0000-0000-0000000000b2';
   c uuid := '00000000-0000-0000-0000-0000000000c3';
-  g uuid; g2 uuid; lst uuid; lst2 uuid; code text; n int; res text := '';
+  g uuid; g2 uuid; lst uuid; lst2 uuid; lst3 uuid; code text; n int; res text := '';
   item_a uuid;
 begin
   insert into auth.users (id, email, raw_user_meta_data, aud, role) values
@@ -45,8 +45,14 @@ begin
   perform public.join_group(code);
   select count(*) into n from public.items where group_id = g;  res := res || 'B stavke nakon poziva=' || n || '; ';
   insert into public.items (group_id, list_id, name, created_by) values (g, lst, 'Kruh', b);
-  insert into public.lists (group_id, name, created_by) values (g, 'Roštilj', b);
+  insert into public.lists (group_id, name, created_by) values (g, 'Roštilj', b) returning id into lst3;
   select count(*) into n from public.lists where group_id = g; res := res || 'B popisi nakon poziva=' || n || '; ';
+  delete from public.lists where id = lst3; get diagnostics n = row_count; res := res || 'B brisi mimo smeca=' || n || '; ';
+  perform public.trash_list(lst3);
+  select count(*) into n from public.lists where id = lst3 and deleted_at is not null; res := res || 'B u smecu=' || n || '; ';
+  perform public.restore_list(lst3);
+  perform public.trash_list(lst3);
+  delete from public.lists where id = lst3; get diagnostics n = row_count; res := res || 'B brisi iz smeca=' || n || '; ';
   update public.items set bought = true where id = item_a; get diagnostics n = row_count; res := res || 'B oznaci kupljeno=' || n || '; ';
   begin update public.items set group_id = gen_random_uuid() where id = item_a; res := res || 'B premjesti stavku=PROSLO!; ';
   exception when others then res := res || 'B premjesti stavku=odbijen; '; end;
@@ -69,6 +75,8 @@ begin
   res := res || 'C losa putanja=' || public.is_member_path('../nesto') || '; ';
   delete from public.items where group_id = g; get diagnostics n = row_count; res := res || 'C brisi tudje=' || n || '; ';
   delete from public.lists where group_id = g; get diagnostics n = row_count; res := res || 'C brisi tudje popise=' || n || '; ';
+  begin perform public.trash_list(lst); res := res || 'C tudji popis u smece=PROSLO!; ';
+  exception when others then res := res || 'C tudji popis u smece=odbijen; '; end;
   g2 := public.create_group('C grupa');
   select id into lst2 from public.lists where group_id = g2;
   begin insert into public.items (group_id, list_id, name, created_by) values (g2, lst, 'Podmetnuto', c); res := res || 'C stavka na tudji popis=PROSLO!; ';
