@@ -591,12 +591,6 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
         onPointerUp={onPointerUp}
         onPointerCancel={() => { drag.current = null; setDx(0) }}
       >
-        {item.image_path && (
-          imageUrl
-            ? <img className="thumb" src={imageUrl} alt="" width="52" height="52" onClick={() => !moved.current && onPreview(imageUrl)} />
-            : <div className="thumb img-placeholder" />
-        )}
-
         <div className="body" onClick={onClickBody}>
           <div className="name">
             {item.name}
@@ -610,6 +604,13 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
             </div>
           )}
         </div>
+
+        {/* Slika stoji odmah lijevo od kvačice */}
+        {item.image_path && (
+          imageUrl
+            ? <img className="thumb" src={imageUrl} alt="" width="52" height="52" onClick={() => !moved.current && onPreview(imageUrl)} />
+            : <div className="thumb img-placeholder" />
+        )}
 
         <button
           className="mark"
