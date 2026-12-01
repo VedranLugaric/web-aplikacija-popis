@@ -338,3 +338,10 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .choice button.on { background: #fff; color: var(--green); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .choice button.on.off { color: var(--danger); }
 .hint.warn { color: var(--danger); }
+
+/* Uklanjanje člana iz grupe */
+.remove-member {
+  flex: none; padding: 6px 12px; border-radius: 8px; border: 1.5px solid var(--danger);
+  background: #fff; color: var(--danger); font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.remove-member:active { background: #fdecea; }

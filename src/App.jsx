@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Auth, { NewPassword } from './Auth.jsx'
 import Groups from './Groups.jsx'
 import GroupView from './GroupView.jsx'
@@ -41,6 +41,9 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const [listId, setListId] = useState(() => localStorage.getItem(LIST_KEY))
   const [personal, setPersonal] = useState(() => localStorage.getItem(PERSONAL_KEY) === '1')
+  const [homeKey, setHomeKey] = useState(0) // promjena = početni ekran ponovno učita grupe i popise
+  const groupRef = useRef(groupId)
+  groupRef.current = groupId
   // Natrag preko povijesti; ako povijest nema taj korak, samo promijeni ekran
   const closeGroup = useCallback(() => {
     if (!nav.goTo(0)) { setGroupId(null); setListId(null); setPersonal(false) }
@@ -141,6 +144,29 @@ export default function App() {
     })()
   }, [userId, openGroup, openPersonalList])
 
+  // Kad me netko ukloni iz grupe ili osobnog popisa, baza mi to javi na privatni
+  // kanal – odmah zatvori tu grupu i osvježi početni ekran, bez osvježavanja stranice
+  useEffect(() => {
+    if (!userId) return
+    const channel = supabase
+      .channel(`user:${userId}`, { config: { private: true } })
+      .on('broadcast', { event: 'removed' }, ({ payload }) => {
+        if (!payload || payload.by === userId) return // sam sam izašao ili obrisao
+        const text = !payload.name
+          ? 'Grupa više ne postoji.'
+          : payload.kind === 'personal'
+            ? `Vlasnik vam je maknuo pristup popisu "${payload.name}".`
+            : `Uklonjeni ste iz grupe "${payload.name}".`
+        setNotice(text)
+        if (groupRef.current === payload.group_id) {
+          if (!nav.goTo(0)) { setGroupId(null); setListId(null); setPersonal(false) }
+        }
+        setHomeKey((k) => k + 1)
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [userId])
+
   useEffect(() => {
     if (!notice) return
     const t = setTimeout(() => setNotice(''), 4000)
@@ -153,7 +179,7 @@ export default function App() {
   else if (!session) screen = <Auth hasInvite={!!localStorage.getItem(INVITE_KEY)} />
   else if (groupId && listId) screen = <ListView key={`${groupId}:${listId}`} groupId={groupId} listId={listId} personal={personal} user={session.user} onBack={closeList} onMoved={movedToGroup} onNotice={setNotice} />
   else if (groupId) screen = <GroupView key={groupId} groupId={groupId} user={session.user} onBack={closeGroup} onOpenList={openList} onNotice={setNotice} />
-  else screen = <Groups user={session.user} onOpen={openGroup} onOpenList={openPersonalList} onMoved={movedToGroup} onNotice={setNotice} />
+  else screen = <Groups key={homeKey} user={session.user} onOpen={openGroup} onOpenList={openPersonalList} onMoved={movedToGroup} onNotice={setNotice} />
 
   return (
     <div className="app">

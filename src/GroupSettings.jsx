@@ -128,7 +128,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
                   <span className="member-role">{m.can_edit ? 'uređuje' : 'samo gleda'}</span>
                 ))}
                 {isOwner && m.role !== 'owner' && (
-                  <button className="link" onClick={() => removeMember(m)} disabled={busy}>Ukloni</button>
+                  <button className="remove-member" onClick={() => removeMember(m)} disabled={busy}>Ukloni</button>
                 )}
                 </span>
               </li>
