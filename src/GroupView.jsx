@@ -170,8 +170,8 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
             <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
           </form>
         )}
-        {/* Smeće je uvijek na samom dnu stranice, ispod obrasca (pojavi se kad je lista učitana, da ne skače) */}
-        {lists !== null && (
+        {/* Gumb za smeće na samom dnu stranice, ispod obrasca – samo kad u smeću nešto ima */}
+        {lists !== null && trash.length > 0 && (
           <button className="trash-btn" onClick={() => setTrashOpen(true)} data-flip="trash">
             <Icon name="trash" size={18} /> Smeće {trash.length > 0 && <span className="num">{trash.length}</span>}
           </button>
