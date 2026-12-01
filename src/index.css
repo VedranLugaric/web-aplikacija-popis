@@ -28,7 +28,7 @@
 
 * { box-sizing: border-box; }
 html { overflow-x: clip; }
-body { margin: 0; overflow-x: clip; background: var(--bg); }
+body { margin: 0; overflow-x: clip; } /* bez vlastite pozadine: inače bi prekrila papirnati sloj ispod */
 /* Papir je zaseban sloj koji stoji dok sadržaj klizi preko njega. background-attachment: fixed
    bi mobitel tjerao da cijeli zgužvani papir iscrtava ponovno pri svakom pomaku (trzavo skrolanje). */
 body::before {
