@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import GroupSettings from './GroupSettings.jsx'
 import ItemForm from './ItemForm.jsx'
+import MoveToGroup from './MoveToGroup.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
@@ -22,12 +24,13 @@ function byOrder(a, b) {
   return time(b.sort_at) - time(a.sort_at)
 }
 
-export default function ListView({ groupId, listId, personal, user, onBack, onNotice }) {
+export default function ListView({ groupId, listId, personal, user, onBack, onMoved, onNotice }) {
   const [list, setList] = useState(null)
   const [names, setNames] = useState({})
   const [members, setMembers] = useState([])
   const [group, setGroup] = useState(null)
   const [share, setShare] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [items, setItems] = useState(null)
   const [filter, setFilter] = useState(ALL)
   const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka
@@ -303,6 +306,9 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
                 {canTrash ? 'Podijeli popis' : 'S kim je podijeljen'}
               </button>
             )}
+            {personal && group && canTrash && (
+              <button className="secondary menu-btn" onClick={() => { setMenu(false); setMoving(true) }}>Premjesti u grupu</button>
+            )}
             {canEdit && <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>}
             {canTrash && <button className="danger menu-btn" onClick={trashList}>Premjesti u smeće</button>}
             <button className="secondary menu-btn" onClick={() => setMenu(false)}>Zatvori</button>
@@ -319,6 +325,22 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
           onClose={() => setShare(false)}
           onChanged={load}
           onLeft={onBack}
+          onNotice={onNotice}
+        />
+      )}
+
+      {moving && group && list && (
+        <MoveToGroup
+          list={list}
+          group={group}
+          members={members}
+          user={user}
+          onClose={() => setMoving(false)}
+          onMoved={(g, l) => {
+            // Prvo zatvori prozor (i njegov korak u povijesti), pa otvori popis u grupi
+            flushSync(() => setMoving(false))
+            onMoved(g, l)
+          }}
           onNotice={onNotice}
         />
       )}

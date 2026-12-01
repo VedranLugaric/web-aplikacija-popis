@@ -329,3 +329,10 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .edit-toggle input:focus-visible + .switch { outline: 2px solid var(--green); outline-offset: 2px; }
 .edit-toggle input:disabled + .switch { opacity: .6; }
 .readonly-note { margin: 6px 4px 12px; padding: 10px 12px; border-radius: 10px; background: #f3f5f4; color: var(--muted); font-size: .88rem; }
+
+/* Premještanje popisa u grupu: izbor za svaku osobu */
+.choice { display: flex; gap: 4px; flex: none; background: #eef1ef; border-radius: 10px; padding: 3px; }
+.choice button { border: none; background: transparent; padding: 6px 10px; border-radius: 8px; font-size: .8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.choice button.on { background: #fff; color: var(--green); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.choice button.on.off { color: var(--danger); }
+.hint.warn { color: var(--danger); }

@@ -18,7 +18,7 @@ window.addEventListener('popstate', () => {
 })
 
 // Izvrši odmah, ili tek kad se završi povratak koji je u tijeku
-function whenSettled(fn) {
+export function whenSettled(fn) {
   if (expected === null) {
     fn()
     return () => {}

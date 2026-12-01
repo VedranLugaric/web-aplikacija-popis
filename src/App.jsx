@@ -61,6 +61,18 @@ export default function App() {
     setPersonal(true)
     nav.push({ g, l, p: true })
   }, [])
+  // Osobni popis premješten u grupu: početna → grupa → popis
+  const movedToGroup = useCallback((g, l) => {
+    const go = () => {
+      setGroupId(g)
+      setListId(l)
+      setPersonal(false)
+      nav.push({ g })
+      nav.push({ g, l })
+    }
+    if (nav.goTo(0)) nav.whenSettled(go)
+    else go()
+  }, [])
   const openList = useCallback((id) => {
     setListId(id)
     nav.push({ g: groupId, l: id })
@@ -139,7 +151,7 @@ export default function App() {
   if (session === undefined) screen = <div className="loading">Učitavanje…</div>
   else if (recovery) screen = <NewPassword onDone={() => { setRecovery(false); setNotice('Lozinka je promijenjena.') }} />
   else if (!session) screen = <Auth hasInvite={!!localStorage.getItem(INVITE_KEY)} />
-  else if (groupId && listId) screen = <ListView key={listId} groupId={groupId} listId={listId} personal={personal} user={session.user} onBack={closeList} onNotice={setNotice} />
+  else if (groupId && listId) screen = <ListView key={`${groupId}:${listId}`} groupId={groupId} listId={listId} personal={personal} user={session.user} onBack={closeList} onMoved={movedToGroup} onNotice={setNotice} />
   else if (groupId) screen = <GroupView key={groupId} groupId={groupId} user={session.user} onBack={closeGroup} onOpenList={openList} onNotice={setNotice} />
   else screen = <Groups user={session.user} onOpen={openGroup} onOpenList={openPersonalList} onNotice={setNotice} />
 
