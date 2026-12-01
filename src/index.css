@@ -7,15 +7,14 @@
   --muted: #706b63;
   --border: rgba(28, 27, 25, .1);
   --border-strong: rgba(28, 27, 25, .16);
-  --bg: #f2ecdf;             /* stari, požutjeli papir */
+  --bg: #f3f2ee;             /* svijetli papir */
   --raised: #efede7;
   --paper: #fbfaf6;
   /* Zrno i vlakna papira (SVG šum, bez slika) */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 -1.4 1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-  --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='523' height='523'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.18'/%3E%3C/svg%3E");
-  --stains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='977' height='977'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0032' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .4  0 0 0 0 .2  0 0 0 2.6 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.55'/%3E%3C/svg%3E");
-  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='613' height='613'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .38  0 0 0 0 .22  0 0 0 2.2 -1.0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.35'/%3E%3C/svg%3E");
-  --paper-bg: var(--grain), var(--fibres), var(--mottle), var(--stains), var(--bg);
+  /* Zgužvani svijetli papir: pregibi iz SVG svjetla na šumu, jedna slika preko cijelog ekrana (bez ponavljanja) */
+  --crumple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='1100' viewBox='0 0 1600 1100' preserveAspectRatio='none'%3E%3Cfilter id='c' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='.0032' numOctaves='5' seed='8'/%3E%3CfeDiffuseLighting surfaceScale='10' diffuseConstant='1.1' lighting-color='%23fff'%3E%3CfeDistantLight azimuth='235' elevation='62'/%3E%3C/feDiffuseLighting%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.55' intercept='.47'/%3E%3CfeFuncG type='linear' slope='.55' intercept='.462'/%3E%3CfeFuncB type='linear' slope='.55' intercept='.44'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+  --paper-bg: var(--grain), var(--crumple), var(--bg);
   --danger: #b8432f;
   --danger-light: #f8e9e5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -28,7 +27,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; overflow-x: clip; background: var(--paper-bg); background-attachment: fixed; }
+body { margin: 0; overflow-x: clip; background: var(--paper-bg); background-size: 180px 180px, cover, auto; background-attachment: fixed; }
 button { font: inherit; cursor: pointer; color: inherit; }
 .icon { flex: none; display: block; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
@@ -45,7 +44,7 @@ header {
 /* Podloga zaglavlja preko cijele širine, isti papir kao stranica */
 header::before {
   content: ''; position: absolute; inset: 0 -100vmax; z-index: -1;
-  background: var(--paper-bg); background-attachment: fixed; border-bottom: 1px solid var(--border);
+  background: var(--paper-bg); background-size: 180px 180px, cover, auto; background-attachment: fixed; border-bottom: 1px solid var(--border);
 }
 header h1 { font-size: 1.2rem; font-weight: 600; margin: 0; }
 .brand { display: flex; align-items: center; gap: 8px; }
