@@ -374,7 +374,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
 // Glatko premještanje stavki kad se promijeni redoslijed (FLIP):
 // zapamti gdje je svaka stavka bila, pa je iz stare pozicije animiraj na novu.
-const MOVE_MS = 800
+const MOVE_MS = 1100
 
 function useFlip(ref) {
   const prev = useRef(new Map())
@@ -394,7 +394,7 @@ function useFlip(ref) {
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
         el.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-          { duration: MOVE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+          { duration: MOVE_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)" } // simetrično: jednako ubrzava i usporava
         )
       }
     }
