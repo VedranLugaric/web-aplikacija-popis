@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
@@ -209,6 +209,9 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     onBack()
   }
 
+  const listRef = useRef(null)
+  useFlip(listRef)
+
   const itemProps = { names, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
   const newItemDefaults = filter !== ALL && filter !== NONE ? { store: filter } : {}
 
@@ -242,7 +245,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
           <p className="empty-small">Nema stavki za ovaj dućan.</p>
         ) : null}
 
-        <ul className="list">
+        <ul className="list" ref={listRef}>
           {visible.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
         </ul>
 
@@ -291,6 +294,33 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
       )}
     </>
   )
+}
+
+// Glatko premještanje stavki kad se promijeni redoslijed (FLIP):
+// zapamti gdje je svaka stavka bila, pa je iz stare pozicije animiraj na novu.
+const MOVE_MS = 450
+
+function useFlip(ref) {
+  const prev = useRef(new Map())
+  useLayoutEffect(() => {
+    const ul = ref.current
+    if (!ul) return
+    const rows = [...ul.children].filter((el) => el.dataset.id)
+    const now = new Map(rows.map((el) => [el.dataset.id, el.offsetTop]))
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduce) {
+      for (const el of rows) {
+        const before = prev.current.get(el.dataset.id)
+        const delta = before === undefined ? 0 : before - now.get(el.dataset.id)
+        if (Math.abs(delta) < 1) continue
+        el.animate(
+          [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+          { duration: MOVE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+        )
+      }
+    }
+    prev.current = now
+  })
 }
 
 const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
@@ -347,7 +377,7 @@ function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
   const side = dx > 0 ? 'left' : 'right'
 
   return (
-    <li className={`swipe-row swipe-${side}${dx ? " swiping" : ""}`}>
+    <li data-id={item.id} className={`swipe-row swipe-${side}${dx ? " swiping" : ""}`}>
       <span className="swipe-label" aria-hidden="true">Obriši</span>
       <div
         className={`item${item.bought ? ' bought' : ''}`}
