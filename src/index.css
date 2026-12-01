@@ -316,7 +316,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   transition: opacity .15s var(--ease), transform .12s var(--ease);
 }
 .mark:active { transform: scale(.94); }
-.item:not(.bought) .mark { opacity: .45; } /* 55 % prozirno */
+.item:not(.bought) .mark { opacity: .3; }
 .item.bought .mark { opacity: 1; }
 
 .clear-marked {
@@ -486,7 +486,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   .group-card:hover { border-color: var(--border-strong); background-color: var(--paper); }
   .group-card:hover .chevron { color: var(--text); }
   .item:not(.bought):hover { border-color: var(--border-strong); }
-  .item:not(.bought) .mark:hover { opacity: .7; }
+  .item:not(.bought) .mark:hover { opacity: .5; }
   .list-delete:hover { background-color: var(--danger-light); color: var(--danger); }
   .list-move:hover { background-color: var(--raised); color: var(--text); }
   .chip:not(.active):hover, .store-opt:not(.selected):hover { border-color: var(--text); }
