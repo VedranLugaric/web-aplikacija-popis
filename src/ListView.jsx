@@ -151,8 +151,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
   async function toggle(item) {
     const bought = !item.bought
-    const now = new Date().toISOString()
-    // Odmah premjesti: označeno na kraj popisa, odznačeno na kraj neoznačenih
+    // Sat mobitela može kasniti za bazom: novo kupljeno mora biti iza svih već kupljenih,
+    // inače prvo sjedne na drugo mjesto pa skoči na prvo kad stigne vrijeme iz baze
+    const lastBought = Math.max(0, ...(items ?? []).filter((i) => i.bought).map((i) => time(i.bought_at)))
+    const now = new Date(Math.max(Date.now(), lastBought + 1)).toISOString()
+    // Odmah premjesti: označeno na vrh košarice, odznačeno na kraj neoznačenih
     const lastOpen = Math.min(Date.now(), ...(items ?? []).filter((i) => !i.bought && i.id !== item.id).map((i) => time(i.sort_at)))
     upsert(bought
       ? { ...item, bought, bought_at: now }

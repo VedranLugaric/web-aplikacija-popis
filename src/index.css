@@ -7,13 +7,15 @@
   --muted: #706b63;
   --border: rgba(28, 27, 25, .1);
   --border-strong: rgba(28, 27, 25, .16);
-  --bg: #f6f5f1;             /* papir */
+  --bg: #f2ecdf;             /* stari, požutjeli papir */
   --raised: #efede7;
   --paper: #fbfaf6;
   /* Zrno i vlakna papira (SVG šum, bez slika) */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 -1.4 1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
-  --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.18'/%3E%3C/svg%3E");
-  --paper-bg: var(--grain), var(--fibres), var(--bg);
+  --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='523' height='523'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.18'/%3E%3C/svg%3E");
+  --stains: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='977' height='977'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0032' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55  0 0 0 0 .4  0 0 0 0 .2  0 0 0 2.6 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.55'/%3E%3C/svg%3E");
+  --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='613' height='613'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5  0 0 0 0 .38  0 0 0 0 .22  0 0 0 2.2 -1.0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.35'/%3E%3C/svg%3E");
+  --paper-bg: var(--grain), var(--fibres), var(--mottle), var(--stains), var(--bg);
   --danger: #b8432f;
   --danger-light: #f8e9e5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -301,20 +303,21 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 
 /* ---------- Stavka: označeno (uzeto u košaricu) ---------- */
 .item { transition: background-color .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease), opacity .18s var(--ease); }
-.item.bought { background: var(--paper); border: 1px dashed var(--border-strong); }
+.item.bought { border: 1px dashed var(--border-strong); }
 .item.bought .name { font-family: var(--mono); font-weight: 400; font-size: .93rem; color: var(--text-2);
   text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: rgba(28, 27, 25, .45); }
 .item.bought .desc, .item.bought .meta { color: var(--muted); }
 .item.bought .qty { color: var(--muted); }
-.item.bought .thumb { filter: grayscale(1); opacity: .7; }
+.item.bought .thumb { filter: grayscale(1); }
 
 .mark {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; padding: 0;
-  border: 1.5px solid var(--border-strong); background: #fff; color: transparent;
-  transition: background-color .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease);
+  border: 1.5px solid var(--text); background: var(--text); color: #fff;
+  transition: opacity .15s var(--ease), transform .12s var(--ease);
 }
 .mark:active { transform: scale(.94); }
-.item.bought .mark { background: var(--text); border-color: var(--text); color: #fff; }
+.item:not(.bought) .mark { opacity: .45; } /* 55 % prozirno */
+.item.bought .mark { opacity: 1; }
 
 .clear-marked {
   display: block; margin: 16px auto 0; min-height: 40px; padding: 8px 16px; border-radius: 10px;
@@ -483,8 +486,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   .group-card:hover { border-color: var(--border-strong); background-color: var(--paper); }
   .group-card:hover .chevron { color: var(--text); }
   .item:not(.bought):hover { border-color: var(--border-strong); }
-  .mark:hover { border-color: var(--text); color: var(--muted); }
-  .item.bought .mark:hover { color: #fff; }
+  .item:not(.bought) .mark:hover { opacity: .7; }
   .list-delete:hover { background-color: var(--danger-light); color: var(--danger); }
   .list-move:hover { background-color: var(--raised); color: var(--text); }
   .chip:not(.active):hover, .store-opt:not(.selected):hover { border-color: var(--text); }
@@ -503,4 +505,3 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 
 /* Kartice su listići papira: blago zrno na bijeloj podlozi */
 .item, .group-card, .card, .list-delete, .list-move { background-image: var(--grain); background-size: 180px 180px; }
-.item.bought { background-image: var(--grain), var(--fibres); }
