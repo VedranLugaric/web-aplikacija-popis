@@ -10,6 +10,10 @@
   --bg: #f6f5f1;             /* papir */
   --raised: #efede7;
   --paper: #fbfaf6;
+  /* Zrno i vlakna papira (SVG šum, bez slika) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 -1.4 1.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+  --fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .3  0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.18'/%3E%3C/svg%3E");
+  --paper-bg: var(--grain), var(--fibres), var(--bg);
   --danger: #b8432f;
   --danger-light: #f8e9e5;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -22,7 +26,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; overflow-x: clip; }
+body { margin: 0; overflow-x: clip; background: var(--paper-bg); background-attachment: fixed; }
 button { font: inherit; cursor: pointer; color: inherit; }
 .icon { flex: none; display: block; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
@@ -34,8 +38,12 @@ header {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 56px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: var(--bg); color: var(--text);
-  box-shadow: 0 1px 0 var(--border), 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax -1px);
+  color: var(--text);
+}
+/* Podloga zaglavlja preko cijele širine, isti papir kao stranica */
+header::before {
+  content: ''; position: absolute; inset: 0 -100vmax; z-index: -1;
+  background: var(--paper-bg); background-attachment: fixed; border-bottom: 1px solid var(--border);
 }
 header h1 { font-size: 1.2rem; font-weight: 600; margin: 0; }
 .brand { display: flex; align-items: center; gap: 8px; }
@@ -341,7 +349,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
 .list-move { color: var(--text-2); }
 .list-move:active { background: var(--green-light); }
-.list-delete:active { background: var(--danger-light); color: var(--danger); }
+.list-delete:active { background-color: var(--danger-light); color: var(--danger); }
 
 /* Dopuštenje uređivanja (osobni popis) */
 .member-actions { display: flex; align-items: center; gap: 10px; flex: none; }
@@ -472,13 +480,13 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 @media (hover: hover) and (pointer: fine) {
   .group-card, .list-delete, .list-move, .chip, .store-opt, .mark, .fab, .header-btn,
   .primary, .secondary, .danger, .remove-member, .clear-marked { transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), filter .15s var(--ease); }
-  .group-card:hover { border-color: var(--border-strong); background: var(--paper); }
+  .group-card:hover { border-color: var(--border-strong); background-color: var(--paper); }
   .group-card:hover .chevron { color: var(--text); }
   .item:not(.bought):hover { border-color: var(--border-strong); }
   .mark:hover { border-color: var(--text); color: var(--muted); }
   .item.bought .mark:hover { color: #fff; }
-  .list-delete:hover { background: var(--danger-light); color: var(--danger); }
-  .list-move:hover { background: var(--raised); color: var(--text); }
+  .list-delete:hover { background-color: var(--danger-light); color: var(--danger); }
+  .list-move:hover { background-color: var(--raised); color: var(--text); }
   .chip:not(.active):hover, .store-opt:not(.selected):hover { border-color: var(--text); }
   .primary:not(:disabled):hover { filter: brightness(1.12); }
   .secondary:not(:disabled):hover, .clear-marked:hover, .header-btn:not(.back):hover { background: var(--raised); }
@@ -492,3 +500,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 
 /* Fokus za tipkovnicu */
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* Kartice su listići papira: blago zrno na bijeloj podlozi */
+.item, .group-card, .card, .list-delete, .list-move { background-image: var(--grain); background-size: 180px 180px; }
+.item.bought { background-image: var(--grain), var(--fibres); }

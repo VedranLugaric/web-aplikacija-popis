@@ -21,7 +21,7 @@ const time = (t) => (t ? Date.parse(t) : 0)
 // Neoznačene: najnovije gore; označene na kraju, redom kako su označene
 function byOrder(a, b) {
   if (a.bought !== b.bought) return a.bought ? 1 : -1
-  if (a.bought) return time(a.bought_at) - time(b.bought_at)
+  if (a.bought) return time(b.bought_at) - time(a.bought_at) // zadnje kupljeno na vrhu košarice
   return time(b.sort_at) - time(a.sort_at)
 }
 
