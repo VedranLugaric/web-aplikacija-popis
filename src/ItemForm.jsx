@@ -5,13 +5,18 @@ import { resizeImage } from './storage.js'
 import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
 
+const OTHER = '__ostalo__'
+
 const EMPTY = { name: '', description: '', quantity: '', store: '', image_path: null }
 
-export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
+export default function ItemForm({ initial, usedStores = [], onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
     return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '' }
   })
+  // Ponuđeni dućani: poznati + oni koje je grupa već upisala na ovaj popis
+  const options = [...STORES, ...usedStores.filter((s) => !STORES.includes(s)).sort((a, b) => a.localeCompare(b, 'hr'))]
+  const [custom, setCustom] = useState(false) // odabrano "Ostalo" – upis naziva
   const [newImage, setNewImage] = useState(null) // Blob
   const [removed, setRemoved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -59,7 +64,7 @@ export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
           name: form.name.trim(),
           description: form.description.trim() || null,
           quantity: form.quantity.trim() || null,
-          store: form.store.trim() || null,
+          store: storeName(form.store, options),
         },
         { newImage, removed }
       )
@@ -97,13 +102,28 @@ export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
           </label>
           <label>
             Dućan
-            <select value={form.store} onChange={set('store')}>
+            <select
+              value={custom ? OTHER : form.store}
+              onChange={(e) => {
+                const v = e.target.value
+                setCustom(v === OTHER)
+                setForm((f) => ({ ...f, store: v === OTHER ? '' : v }))
+              }}
+            >
               <option value="">Bilo koji</option>
-              {STORES.map((s) => <option key={s} value={s}>{s}</option>)}
-              {form.store && !STORES.includes(form.store) && <option value={form.store}>{form.store}</option>}
+              {options.map((s) => <option key={s} value={s}>{s}</option>)}
+              {!custom && form.store && !options.includes(form.store) && <option value={form.store}>{form.store}</option>}
+              <option value={OTHER}>Ostalo…</option>
             </select>
           </label>
         </div>
+
+        {custom && (
+          <label>
+            Naziv dućana
+            <input value={form.store} onChange={set('store')} maxLength={60} placeholder="npr. Pekara Mlinar" autoFocus />
+          </label>
+        )}
 
         {hasImage ? (
           <div className="image-preview">
@@ -130,4 +150,11 @@ export default function ItemForm({ initial, onSave, onDelete, onCancel }) {
       </form>
     </div>
   )
+}
+
+// Upisani naziv uskladi s postojećim (npr. "konzum" → "Konzum"), da filter ne dobije duplikat
+function storeName(value, options) {
+  const v = value.trim().replace(/\s+/g, ' ')
+  if (!v) return null
+  return options.find((s) => s.toLocaleLowerCase('hr') === v.toLocaleLowerCase('hr')) ?? v
 }

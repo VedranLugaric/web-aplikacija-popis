@@ -261,6 +261,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
       {editing && (
         <ItemForm
           initial={editing}
+          usedStores={[...new Set((items ?? []).map((i) => i.store).filter(Boolean))]}
           onSave={save}
           onDelete={editing.id ? () => remove(editing) : null}
           onCancel={() => setEditing(null)}
