@@ -49,7 +49,13 @@ header::before {
 header h1 { font-size: 1.2rem; font-weight: 600; margin: 0; }
 .brand { display: flex; align-items: center; gap: 8px; }
 .brand .mark-logo { color: var(--green); }
-.who { margin-left: auto; font-size: .87rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 2px; min-width: 0; min-height: 36px;
+  padding: 0 4px 0 8px; border: none; border-radius: 8px; background: none;
+  font-size: .87rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.who-caret { color: var(--muted); transform: rotate(90deg); }
+.sheet .form { gap: 12px; }
 .count { font-size: .85rem; opacity: .9; }
 
 main { padding: 16px 12px; }
@@ -491,7 +497,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   .list-move:hover { background-color: var(--raised); color: var(--text); }
   .chip:not(.active):hover, .store-opt:not(.selected):hover { border-color: var(--text); }
   .primary:not(:disabled):hover { filter: brightness(1.12); }
-  .secondary:not(:disabled):hover, .clear-marked:hover, .header-btn:not(.back):hover { background: var(--raised); }
+  .secondary:not(:disabled):hover, .clear-marked:hover, .header-btn:not(.back):hover, .who:hover { background: var(--raised); }
   .danger:not(:disabled):hover, .remove-member:not(:disabled):hover { background: var(--danger-light); }
   .danger-solid:not(:disabled):hover { filter: brightness(1.08); }
   .fab:hover { filter: brightness(1.12); }

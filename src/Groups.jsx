@@ -5,6 +5,7 @@ import MoveToGroup from './MoveToGroup.jsx'
 import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
 import Icon, { Mark } from './Icon.jsx'
+import Account from './Account.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
@@ -13,6 +14,7 @@ const TRASH_MS = 24 * 60 * 60 * 1000
 export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) {
   const [tab, setTab] = useState(() => localStorage.getItem(TAB_KEY) ?? 'popisi')
   const [profile, setProfile] = useState(null)
+  const [account, setAccount] = useState(false)
 
   useEffect(() => localStorage.setItem(TAB_KEY, tab), [tab])
   useEffect(() => {
@@ -24,7 +26,11 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
     <>
       <header>
         <h1 className="brand"><Mark /> Popisi</h1>
-        {profile && <span className="who">{profile.display_name}</span>}
+        {profile && (
+          <button className="who" onClick={() => setAccount(true)} aria-label={`Račun: ${profile.display_name}`}>
+            {profile.display_name} <Icon name="chevron-right" size={14} className="who-caret" />
+          </button>
+        )}
         <button className="header-btn" onClick={() => supabase.auth.signOut()}>Odjava</button>
       </header>
 
@@ -43,6 +49,10 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
           ? <PersonalLists user={user} onOpenList={onOpenList} onMoved={onMoved} onNotice={onNotice} />
           : <GroupList user={user} onOpen={onOpen} onNotice={onNotice} />}
       </main>
+
+      {account && profile && (
+        <Account user={user} name={profile.display_name} onClose={() => setAccount(false)} onNotice={onNotice} />
+      )}
     </>
   )
 }

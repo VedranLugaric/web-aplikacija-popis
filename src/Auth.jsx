@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { appUrl, errorText, supabase } from './supabase.js'
 import Icon, { Mark } from './Icon.jsx'
 
-const MIN_PASSWORD = 8
+export const MIN_PASSWORD = 8
 
 export default function Auth({ hasInvite }) {
   const [mode, setMode] = useState('login') // login | register | reset
