@@ -530,8 +530,12 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .item:not(.bought) .name { font-size: 1.03rem; color: var(--text); }
 
 /* Prijelaz među ekranima (početna → grupa → popis i natrag) */
-.screen.fwd { animation: screen-fwd .34s var(--ease); }
-.screen.back { animation: screen-back .34s var(--ease); }
+/* Pomiču se samo zaglavlje i sadržaj: pomak cijelog ekrana bi zalijepljene elemente (gumb +)
+   na trenutak vezao uz ekran umjesto uz prozor, pa bi gumb skočio kad animacija završi */
+.screen.fwd > header, .screen.fwd > main, .screen.fwd > .auth { animation: screen-fwd .34s var(--ease); }
+.screen.back > header, .screen.back > main, .screen.back > .auth { animation: screen-back .34s var(--ease); }
+.screen.fwd > .fab, .screen.back > .fab { animation: fab-in .34s var(--ease); }
+@keyframes fab-in { from { opacity: 0; } }
 @keyframes screen-fwd { from { opacity: 0; transform: translateX(28px); } }
 @keyframes screen-back { from { opacity: 0; transform: translateX(-28px); } }
-@media (prefers-reduced-motion: reduce) { .screen.fwd, .screen.back { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .screen > * { animation: none !important; } }
