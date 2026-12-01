@@ -186,7 +186,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
       ) : lists.length === 0 ? (
         <p className="empty-small">Još nemate svoj popis. Napravite ga ispod – samo je vaš, a možete ga podijeliti s kim želite.</p>
       ) : (
-        <ul className="list cards">
+        <ul className="list cards enter">
           {lists.map((l) => {
             const open = l.items[0]?.count ?? 0
             const people = l.groups.group_members[0]?.count ?? 1
@@ -352,7 +352,7 @@ function GroupList({ user, onOpen, onNotice }) {
       ) : groups.length === 0 ? (
         <p className="empty-small">Još niste ni u jednoj grupi. U grupi svi članovi vide sve njezine popise. Napravite novu ili otvorite poveznicu za poziv.</p>
       ) : (
-        <ul className="list cards">
+        <ul className="list cards enter">
           {groups.map((g) => (
             <li key={g.id}>
               <button className="group-card" onClick={() => onOpen(g.id)}>
