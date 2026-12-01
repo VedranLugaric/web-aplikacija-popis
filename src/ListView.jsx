@@ -219,6 +219,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
 
   const listRef = useRef(null)
   useFlip(listRef)
+  useReveal(listRef)
 
   // Osobni popis u smeće stavlja samo vlasnik; ostali ga mogu samo napustiti
   const canTrash = !personal || group?.owner_id === user.id
@@ -363,6 +364,71 @@ function useFlip(ref) {
       }
     }
     prev.current = now
+  })
+}
+
+// Stavke elegantno uliječu naizmjence slijeva i zdesna: odmah one vidljive pri
+// otvaranju popisa, a ostale tek kad se do njih skrola.
+const REVEAL_MS = 550
+const REVEAL_STAGGER = 70
+
+function useReveal(ref) {
+  const seen = useRef(new Set())
+  const observer = useRef(null)
+
+  useEffect(() => () => {
+    observer.current?.disconnect()
+    observer.current = null
+  }, [])
+
+  useLayoutEffect(() => {
+    const ul = ref.current
+    if (!ul) return
+    const rows = [...ul.children].filter((el) => el.dataset.id)
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const play = (el, delay) => {
+      el.style.opacity = ''
+      const from = el.dataset.side === 'right' ? 70 : -70
+      el.animate(
+        [
+          { opacity: 0, transform: `translateX(${from}px) scale(.97)` },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: REVEAL_MS, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+      )
+    }
+
+    if (!observer.current && 'IntersectionObserver' in window) {
+      observer.current = new IntersectionObserver((entries) => {
+        let n = 0
+        for (const e of entries) {
+          if (!e.isIntersecting) continue
+          observer.current.unobserve(e.target)
+          play(e.target, n++ * REVEAL_STAGGER)
+        }
+      }, { rootMargin: '0px 0px -40px 0px' })
+    }
+
+    let n = 0
+    rows.forEach((el, i) => {
+      el.dataset.side = i % 2 ? 'right' : 'left'
+      const id = el.dataset.id
+      if (seen.current.has(id)) {
+        // još neotkrivena (npr. nakon ponovnog pokretanja promatrača)
+        if (el.style.opacity === '0') observer.current ? observer.current.observe(el) : (el.style.opacity = '')
+        return
+      }
+      seen.current.add(id)
+      if (reduce || !observer.current) return
+      const r = el.getBoundingClientRect()
+      if (r.top < window.innerHeight && r.bottom > 0) {
+        play(el, Math.min(n++, 10) * REVEAL_STAGGER)
+      } else {
+        el.style.opacity = '0'
+        observer.current.observe(el)
+      }
+    })
   })
 }
 
