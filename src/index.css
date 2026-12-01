@@ -301,7 +301,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .trash-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .item, .mark, .sheet, .store-panel, .store-caret, .tabs-indicator { transition: none !important; animation: none !important; }
+  .item, .mark, .sheet, .store-panel, .store-caret, .tabs-indicator, .switch, .switch::after { transition: none !important; animation: none !important; }
 }
 .delete-item { align-self: flex-start; padding: 4px 0; }
 
@@ -313,3 +313,19 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   background: #fff; color: var(--muted); font-size: 1rem;
 }
 .list-delete:active { background: #fdecea; border-color: #f1c4bf; color: var(--danger); }
+
+/* Dopuštenje uređivanja (osobni popis) */
+.member-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.member-role { font-size: .8rem; color: var(--muted); }
+.sheet .edit-toggle { position: relative; display: flex; flex-direction: row; align-items: center; margin: 0; gap: 8px; cursor: pointer; font-size: .8rem; font-weight: 500; color: var(--muted); flex: none; }
+.edit-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.switch { position: relative; width: 42px; height: 24px; border-radius: 12px; background: var(--border); transition: background .2s; flex: none; }
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
+}
+.edit-toggle input:checked + .switch { background: var(--green); }
+.edit-toggle input:checked + .switch::after { transform: translateX(18px); }
+.edit-toggle input:focus-visible + .switch { outline: 2px solid var(--green); outline-offset: 2px; }
+.edit-toggle input:disabled + .switch { opacity: .6; }
+.readonly-note { margin: 6px 4px 12px; padding: 10px 12px; border-radius: 10px; background: #f3f5f4; color: var(--muted); font-size: .88rem; }

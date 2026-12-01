@@ -42,6 +42,19 @@ export default function GroupSettings({ group, members, user, personal = false, 
     onNotice('Nova pozivnica je spremna.')
   })
 
+  const [edit, setEdit] = useState(() => Object.fromEntries(members.map((m) => [m.user_id, !!m.can_edit])))
+
+  const toggleEdit = (m) => run(async () => {
+    const allow = !edit[m.user_id]
+    setEdit((e) => ({ ...e, [m.user_id]: allow }))
+    const { error } = await supabase.rpc('set_member_can_edit', { gid: group.id, uid: m.user_id, allow })
+    if (error) {
+      setEdit((e) => ({ ...e, [m.user_id]: !allow }))
+      throw error
+    }
+    onChanged()
+  })
+
   const removeMember = (m) => run(async () => {
     if (!confirm(`Ukloniti ${m.profiles?.display_name ?? 'člana'} ${personal ? 's popisa' : 'iz grupe'}?`)) return
     const { error } = await supabase.from('group_members').delete().eq('group_id', group.id).eq('user_id', m.user_id)
@@ -77,7 +90,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
           <h3>{personal ? 'Podijeli popis' : 'Pozovi članove'}</h3>
           <p className="hint">
             {personal
-              ? 'Pošaljite poveznicu osobama s kojima želite dijeliti ovaj popis. Vidjet će samo ovaj popis i moći dodavati i označavati stavke.'
+              ? 'Pošaljite poveznicu osobama s kojima želite dijeliti ovaj popis. Vidjet će samo ovaj popis. Uređivati ga mogu samo oni kojima to dopustite ispod.'
               : 'Pošaljite poveznicu osobama koje želite u grupi. Tko je otvori i prijavi se, postaje član.'}
           </p>
           <div className="invite">
@@ -97,9 +110,27 @@ export default function GroupSettings({ group, members, user, personal = false, 
                   {m.user_id === user.id && ' (vi)'}
                   {m.role === 'owner' && <span className="badge">vlasnik</span>}
                 </span>
+                <span className="member-actions">
+                {personal && m.role !== 'owner' && (isOwner ? (
+                  <label className="edit-toggle">
+                    <span>{edit[m.user_id] ? 'Uređuje' : 'Samo gleda'}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={!!edit[m.user_id]}
+                      onChange={() => toggleEdit(m)}
+                      disabled={busy}
+                      aria-label={`Dopusti uređivanje: ${m.profiles?.display_name ?? 'član'}`}
+                    />
+                    <span className="switch" aria-hidden="true" />
+                  </label>
+                ) : (
+                  <span className="member-role">{m.can_edit ? 'uređuje' : 'samo gleda'}</span>
+                ))}
                 {isOwner && m.role !== 'owner' && (
                   <button className="link" onClick={() => removeMember(m)} disabled={busy}>Ukloni</button>
                 )}
+                </span>
               </li>
             ))}
           </ul>

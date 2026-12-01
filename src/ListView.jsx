@@ -49,7 +49,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
   const load = useCallback(async () => {
     const [l, m, it, g] = await Promise.all([
       supabase.from('lists').select('id, name, group_id, deleted_at').eq('id', listId).maybeSingle(),
-      supabase.from('group_members').select('user_id, role, profiles(display_name)').eq('group_id', groupId),
+      supabase.from('group_members').select('user_id, role, can_edit, profiles(display_name)').eq('group_id', groupId),
       supabase.from('items').select('*').eq('list_id', listId).order('sort_at', { ascending: false }),
       personal ? supabase.from('groups').select('id, name, owner_id, invite_code').eq('id', groupId).maybeSingle() : { data: null },
     ])
@@ -80,6 +80,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
         if (p.eventType === 'DELETE') setItems((l) => (l ?? []).filter((i) => i.id !== p.old.id))
         else upsert(p.new)
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `group_id=eq.${groupId}` }, () => load())
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
@@ -87,7 +88,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [listId, load, upsert])
+  }, [groupId, listId, load, upsert])
 
   // Pri izlasku s popisa izvrši brisanje koje još čeka
   useEffect(() => () => flushDelete(), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -221,8 +222,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
 
   // Osobni popis u smeće stavlja samo vlasnik; ostali ga mogu samo napustiti
   const canTrash = !personal || group?.owner_id === user.id
+  // Osobni popis uređuju vlasnik i oni kojima je vlasnik to dopustio
+  const me = members.find((m) => m.user_id === user.id)
+  const canEdit = !personal || canTrash || !!me?.can_edit
 
-  const itemProps = { names, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
+  const itemProps = { names, readOnly: !canEdit, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
   const newItemDefaults = filter !== ALL && filter !== NONE ? { store: filter } : {}
 
   return (
@@ -235,6 +239,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
 
       <main>
         <div className="sub-count">{openTotal} za kupiti</div>
+        {list && !canEdit && <p className="readonly-note">👁 Ovaj popis možete samo gledati. Vlasnik vam može dopustiti uređivanje.</p>}
 
         {storeChips.length > 0 && (
           <div className="chips" role="group" aria-label="Filtriraj po dućanu">
@@ -250,7 +255,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
         {items === null ? (
           <p className="loading">Učitavanje…</p>
         ) : shown.length === 0 ? (
-          <p className="empty">Popis je prazan.<br />Dodajte prvu stavku gumbom +.</p>
+          <p className="empty">Popis je prazan.{canEdit && <><br />Dodajte prvu stavku gumbom +.</>}</p>
         ) : visible.length === 0 ? (
           <p className="empty-small">Nema stavki za ovaj dućan.</p>
         ) : null}
@@ -268,16 +273,16 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
           ))}
         </ul>
 
-        {visible.length > 0 && <p className="swipe-hint">Povucite stavku lijevo ili desno za brisanje.</p>}
+        {canEdit && visible.length > 0 && <p className="swipe-hint">Povucite stavku lijevo ili desno za brisanje.</p>}
 
-        {marked.length > 0 && (
+        {canEdit && marked.length > 0 && (
           <button className="clear-marked" onClick={clearMarked}>Ukloni označene ({marked.length})</button>
         )}
       </main>
 
-      <button className="fab" onClick={() => setEditing(newItemDefaults)} aria-label="Dodaj stavku" disabled={!list}>+</button>
+      {canEdit && <button className="fab" onClick={() => setEditing(newItemDefaults)} aria-label="Dodaj stavku" disabled={!list}>+</button>}
 
-      {editing && (
+      {editing && canEdit && (
         <ItemForm
           initial={editing}
           usedStores={[...new Set((items ?? []).map((i) => i.store).filter(Boolean))]}
@@ -297,7 +302,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onNo
                 {canTrash ? 'Podijeli popis' : 'S kim je podijeljen'}
               </button>
             )}
-            <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>
+            {canEdit && <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>}
             {canTrash && <button className="danger menu-btn" onClick={trashList}>Premjesti u smeće</button>}
             <button className="secondary menu-btn" onClick={() => setMenu(false)}>Zatvori</button>
           </div>
@@ -363,7 +368,7 @@ function useFlip(ref) {
 
 const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
 
-function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
+function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) {
   const imageUrl = useImageUrl(item.image_path)
   const author = names[item.created_by]
   const [dx, setDx] = useState(0)
@@ -373,7 +378,7 @@ function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
 
   function onPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return
-    if (e.target.closest('button')) return
+    if (readOnly || e.target.closest('button')) return
     drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, horizontal: null, width: e.currentTarget.offsetWidth }
     moved.current = false
   }
@@ -408,7 +413,7 @@ function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
 
   function onClickBody() {
     if (moved.current) return (moved.current = false)
-    onEdit(item)
+    if (!readOnly) onEdit(item)
   }
 
   const dragging = drag.current?.horizontal
@@ -452,6 +457,7 @@ function Item({ item, names, onToggle, onEdit, onRemove, onPreview }) {
         <button
           className="mark"
           onClick={() => onToggle(item)}
+          disabled={readOnly}
           aria-pressed={item.bought}
           aria-label={item.bought ? `Odznači ${item.name}` : `Označi ${item.name} kao uzeto`}
         >
