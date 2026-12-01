@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { cleanOrphanImages, removeGroup } from './images.js'
 import MoveToGroup from './MoveToGroup.jsx'
@@ -10,6 +10,7 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
+const TAB_OUT_MS = 200 // koliko traje izlazak kartica prije nego uđu nove
 
 // Početni ekran: "Moji popisi" (osobni popisi, mogu se podijeliti) i "Grupe"
 export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) {
@@ -18,6 +19,29 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
   const [account, setAccount] = useState(false)
 
   useEffect(() => localStorage.setItem(TAB_KEY, tab), [tab])
+
+  // Prijelaz među karticama: prikazane kartice izlete, zatim nove ulete na svoja mjesta.
+  // Oba sadržaja ostaju učitana (skriveni se samo ne prikazuje), pa nove kartice ulaze odmah s podacima.
+  const [shown, setShown] = useState(tab)
+  const [phase, setPhase] = useState('') // '' | 'out' | 'in'
+  const target = useRef(tab)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  function switchTab(t) {
+    target.current = t
+    setTab(t)
+    clearTimeout(timer.current)
+    if (t === shown && phase !== 'out') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return setShown(t)
+    setPhase('out')
+    timer.current = setTimeout(() => {
+      setShown(target.current)
+      setPhase('in')
+    }, TAB_OUT_MS)
+  }
+  // Smjer: prema "Grupe" (desno) sadržaj ide ulijevo, prema "Moji popisi" udesno
+  const dir = tab === 'grupe' ? 'fwd' : 'back'
+  const pane = (key) => ({ className: `tab-pane ${key === shown ? `${phase} ${dir}` : ''}`, hidden: key !== shown })
   useEffect(() => {
     supabase.from('profiles').select('display_name').eq('id', user.id).single()
       .then(({ data }) => setProfile(data))
@@ -38,17 +62,20 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
       <main className="split">
         <div className={`tabs${tab === 'grupe' ? ' second' : ''}`} role="tablist">
           <span className="tabs-indicator" aria-hidden="true" />
-          <button role="tab" aria-selected={tab === 'popisi'} className={tab === 'popisi' ? 'active' : ''} onClick={() => setTab('popisi')}>
+          <button role="tab" aria-selected={tab === 'popisi'} className={tab === 'popisi' ? 'active' : ''} onClick={() => switchTab('popisi')}>
             <Icon name="list" /> Moji popisi
           </button>
-          <button role="tab" aria-selected={tab === 'grupe'} className={tab === 'grupe' ? 'active' : ''} onClick={() => setTab('grupe')}>
+          <button role="tab" aria-selected={tab === 'grupe'} className={tab === 'grupe' ? 'active' : ''} onClick={() => switchTab('grupe')}>
             <Icon name="users" /> Grupe
           </button>
         </div>
 
-        {tab === 'popisi'
-          ? <PersonalLists user={user} onOpenList={onOpenList} onMoved={onMoved} onNotice={onNotice} />
-          : <GroupList user={user} onOpen={onOpen} onNotice={onNotice} />}
+        <div {...pane('popisi')}>
+          <PersonalLists user={user} onOpenList={onOpenList} onMoved={onMoved} onNotice={onNotice} />
+        </div>
+        <div {...pane('grupe')}>
+          <GroupList user={user} onOpen={onOpen} onNotice={onNotice} />
+        </div>
       </main>
 
       {account && profile && (

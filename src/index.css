@@ -481,8 +481,8 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   main.split {
     display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 32px; row-gap: 0; align-items: start;
   }
-  main.split > * { grid-column: 1; }
-  main.split > .new-group {
+  main.split > *, main.split > .tab-pane > * { grid-column: 1; }
+  main.split > .new-group, main.split > .tab-pane > .new-group {
     grid-column: 2; grid-row: 1 / span 30; margin-top: 0; position: sticky; top: 96px;
     box-shadow: 0 8px 24px rgba(28, 27, 25, .05);
   }
@@ -548,3 +548,23 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 @keyframes screen-fwd { from { opacity: 0; transform: translateX(28px); } }
 @keyframes screen-back { from { opacity: 0; transform: translateX(-28px); } }
 @media (prefers-reduced-motion: reduce) { .screen > * { animation: none !important; } }
+
+/* Prijelaz među karticama "Moji popisi" / "Grupe": stare kartice izlete, nove ulete na svoja mjesta.
+   Omotač je display: contents, pa raspored (i dva stupca na računalu) ostaje isti kao bez njega. */
+.tab-pane { display: contents; }
+.tab-pane[hidden] { display: none; }
+.tab-pane.out > :not(.sheet-backdrop) { animation: tab-out .2s cubic-bezier(0.55, 0, 0.75, 0.2) forwards; }
+.tab-pane.out.fwd { --tab-dx: -48px; }
+.tab-pane.out.back { --tab-dx: 48px; }
+@keyframes tab-out { to { opacity: 0; transform: translateX(var(--tab-dx)); } }
+.tab-pane.in > :not(ul):not(.sheet-backdrop),
+.tab-pane.in > ul > li { animation: tab-in .4s var(--ease) backwards; }
+.tab-pane.in.fwd { --tab-dx: 48px; }
+.tab-pane.in.back { --tab-dx: -48px; }
+@keyframes tab-in { from { opacity: 0; transform: translateX(var(--tab-dx)); } }
+.tab-pane.in > ul > li:nth-child(2) { animation-delay: 40ms; }
+.tab-pane.in > ul > li:nth-child(3) { animation-delay: 80ms; }
+.tab-pane.in > ul > li:nth-child(4) { animation-delay: 120ms; }
+.tab-pane.in > ul > li:nth-child(5) { animation-delay: 160ms; }
+.tab-pane.in > ul > li:nth-child(n+6) { animation-delay: 200ms; }
+.tab-pane.in > :is(.new-group, .trash-link):not(.sheet-backdrop) { animation-delay: 120ms; }
