@@ -568,3 +568,14 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .tab-pane.in > ul > li:nth-child(5) { animation-delay: 160ms; }
 .tab-pane.in > ul > li:nth-child(n+6) { animation-delay: 200ms; }
 .tab-pane.in > :is(.new-group, .trash-link):not(.sheet-backdrop) { animation-delay: 120ms; }
+
+/* Ulazak u grupu: popisi uleću zdesna jedan za drugim čim se učitaju (svaka nova kartica također) */
+.list.enter { --tab-dx: 48px; }
+.screen.back .list.enter { --tab-dx: -48px; } /* povratak u grupu: slijeva, kao i ekran */
+.list.enter > li { animation: tab-in .4s var(--ease) backwards; }
+.list.enter > li:nth-child(2) { animation-delay: 50ms; }
+.list.enter > li:nth-child(3) { animation-delay: 100ms; }
+.list.enter > li:nth-child(4) { animation-delay: 150ms; }
+.list.enter > li:nth-child(5) { animation-delay: 200ms; }
+.list.enter > li:nth-child(n+6) { animation-delay: 250ms; }
+@media (prefers-reduced-motion: reduce) { .list.enter > li { animation: none; } }

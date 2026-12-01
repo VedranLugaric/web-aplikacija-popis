@@ -133,7 +133,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         ) : lists.length === 0 ? (
           <p className="empty-small">Grupa još nema popis. Napravite prvi ispod.</p>
         ) : (
-          <ul className="list cards">
+          <ul className="list cards enter">
             {lists.map((l) => {
               const open = l.items[0]?.count ?? 0
               return (
