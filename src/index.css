@@ -187,12 +187,35 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .2);
 }
 
-/* ---------- Padajući popis dućana ---------- */
-.sheet select {
-  width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
-  font: inherit; font-size: 16px; color: var(--text); background: #fafbfa;
+/* ---------- Izbornik dućana (otvara se unutar obrasca) ---------- */
+.store-field {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px;
+  font-size: 16px; font-weight: 400; color: var(--text); background: #fafbfa; text-align: left;
 }
-.sheet select:focus { outline: 2px solid var(--green); border-color: transparent; }
+.store-field span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-field .placeholder { color: var(--muted); }
+.store-field:focus-visible { outline: 2px solid var(--green); border-color: transparent; }
+.store-field.open { border-color: var(--green); background: var(--green-light); }
+.store-caret { flex: none; color: var(--muted); transition: transform .2s ease; }
+.store-field.open .store-caret { transform: rotate(180deg); color: var(--green); }
+
+.store-panel {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px;
+  padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg);
+  animation: store-open .2s ease-out; transform-origin: top;
+}
+@keyframes store-open { from { opacity: 0; transform: translateY(-6px) scaleY(.96); } }
+.store-opt {
+  min-height: 44px; padding: 8px 10px; border-radius: 99px; border: 1px solid var(--border);
+  background: #fff; color: var(--text); font-size: .92rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.store-opt:active { background: var(--green-light); }
+.store-opt.selected { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.store-opt.other { border-style: dashed; color: var(--green); font-weight: 600; }
+.store-opt.other.selected { border-style: solid; color: #fff; }
+.store-opt:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 /* ---------- Filter po dućanu ---------- */
 .chips {
@@ -261,7 +284,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .trash-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .item, .mark, .sheet { transition: none !important; animation: none !important; }
+  .item, .mark, .sheet, .store-panel, .store-caret { transition: none !important; animation: none !important; }
 }
 .delete-item { align-self: flex-start; padding: 4px 0; }
 

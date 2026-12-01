@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useImageUrl } from './images.js'
 import { useBackToClose } from './nav.js'
 import { resizeImage } from './storage.js'
@@ -17,6 +17,16 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
   // Ponuđeni dućani: poznati + oni koje je grupa već upisala na ovaj popis
   const options = [...STORES, ...usedStores.filter((s) => !STORES.includes(s)).sort((a, b) => a.localeCompare(b, 'hr'))]
   const [custom, setCustom] = useState(false) // odabrano "Ostalo" – upis naziva
+  const [storeOpen, setStoreOpen] = useState(false)
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (storeOpen) panelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [storeOpen])
+  function pickStore(v) {
+    setCustom(v === OTHER)
+    setForm((f) => ({ ...f, store: v === OTHER ? '' : v }))
+    setStoreOpen(false)
+  }
   const [newImage, setNewImage] = useState(null) // Blob
   const [removed, setRemoved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -102,21 +112,38 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
           </label>
           <label>
             Dućan
-            <select
-              value={custom ? OTHER : form.store}
-              onChange={(e) => {
-                const v = e.target.value
-                setCustom(v === OTHER)
-                setForm((f) => ({ ...f, store: v === OTHER ? '' : v }))
-              }}
+            <button
+              type="button"
+              className={`store-field${storeOpen ? ' open' : ''}`}
+              onClick={() => setStoreOpen((o) => !o)}
+              aria-expanded={storeOpen}
+              aria-controls="store-panel"
             >
-              <option value="">Bilo koji</option>
-              {options.map((s) => <option key={s} value={s}>{s}</option>)}
-              {!custom && form.store && !options.includes(form.store) && <option value={form.store}>{form.store}</option>}
-              <option value={OTHER}>Ostalo…</option>
-            </select>
+              <span className={form.store || custom ? '' : 'placeholder'}>{custom ? 'Ostalo…' : form.store || 'Bilo koji'}</span>
+              <svg className="store-caret" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
           </label>
         </div>
+
+        {storeOpen && (
+          <div id="store-panel" className="store-panel" role="listbox" aria-label="Dućan" ref={panelRef}>
+            {['', ...options, ...(form.store && !custom && !options.includes(form.store) ? [form.store] : []), OTHER].map((v) => {
+              const selected = v === OTHER ? custom : !custom && form.store === v
+              return (
+                <button
+                  key={v || '__bilo__'}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={`store-opt${selected ? ' selected' : ''}${v === OTHER ? ' other' : ''}`}
+                  onClick={() => pickStore(v)}
+                >
+                  {v === '' ? 'Bilo koji' : v === OTHER ? '+ Ostalo…' : v}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {custom && (
           <label>
