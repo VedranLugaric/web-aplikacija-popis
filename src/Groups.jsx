@@ -223,12 +223,6 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
         </ul>
       )}
 
-      {/* Smeće je uvijek na dnu liste popisa (pojavi se kad je lista učitana, da ne skače) */}
-      {lists !== null && (
-        <button className="trash-btn" onClick={() => setTrashOpen(true)}>
-          <Icon name="trash" size={18} /> Smeće {trash.length > 0 && <span className="num">{trash.length}</span>}
-        </button>
-      )}
 
       {/* Obrazac tek kad je popis učitan, da se pojavi odmah na svom mjestu i ne skače */}
       {lists !== null && (
@@ -237,6 +231,12 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
           <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
         </form>
+      )}
+      {/* Smeće je uvijek na samom dnu stranice, ispod obrasca (pojavi se kad je lista učitana, da ne skače) */}
+      {lists !== null && (
+        <button className="trash-btn" onClick={() => setTrashOpen(true)}>
+          <Icon name="trash" size={18} /> Smeće {trash.length > 0 && <span className="num">{trash.length}</span>}
+        </button>
       )}
 
       {moving && (
