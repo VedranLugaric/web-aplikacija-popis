@@ -465,7 +465,8 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   main.split .loading { margin-top: 12vh; }
 
   /* Stavke popisa u dva stupca; naslov "U košarici" preko cijele širine */
-  .items-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; align-items: start; }
+  /* Visinu svake stavke slaže useMasonry (redovi od 4 px, razmak 8 px uračunat u visinu) */
+  .items-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 4px; gap: 0 16px; align-items: start; }
   .items-list .bought-heading { grid-column: 1 / -1; }
   .chips { margin: 0 0 16px; padding: 2px 0 4px; flex-wrap: wrap; overflow: visible; }
 

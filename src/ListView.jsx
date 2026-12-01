@@ -231,6 +231,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   }
 
   const listRef = useRef(null)
+  useMasonry(listRef) // prije FLIP-a, da on mjeri već složene položaje
   useFlip(listRef)
   useReveal(listRef)
 
@@ -375,6 +376,40 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 // Glatko premještanje stavki kad se promijeni redoslijed (FLIP):
 // zapamti gdje je svaka stavka bila, pa je iz stare pozicije animiraj na novu.
 const MOVE_MS = 500
+
+// Dva stupca bez rupa: svaka stavka u mreži zauzima onoliko redaka od 4 px koliko je visoka,
+// pa se iduća slaže odmah ispod nje (CSS mreža sama popunjava slobodna mjesta).
+const MASONRY_ROW = 4
+const MASONRY_GAP = 8
+
+function useMasonry(ref) {
+  const observer = useRef(null)
+  const fit = useCallback(() => {
+    const ul = ref.current
+    if (!ul) return
+    const grid = getComputedStyle(ul).display === 'grid'
+    for (const li of ul.children) {
+      li.style.gridRowEnd = grid ? `span ${Math.ceil((li.offsetHeight + MASONRY_GAP) / MASONRY_ROW)}` : ''
+    }
+  }, [ref])
+
+  useEffect(() => {
+    // Visina se mijenja i bez novog prikaza (učitana slika, promjena širine prozora)
+    observer.current = new ResizeObserver(() => fit())
+    for (const li of ref.current?.children ?? []) observer.current.observe(li)
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.current.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [fit])
+
+  useLayoutEffect(() => {
+    fit()
+    const ul = ref.current
+    if (ul && observer.current) for (const li of ul.children) observer.current.observe(li)
+  })
+}
 
 function useFlip(ref) {
   const prev = useRef(new Map())
