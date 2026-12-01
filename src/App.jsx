@@ -43,6 +43,13 @@ export default function App() {
   const [personal, setPersonal] = useState(() => localStorage.getItem(PERSONAL_KEY) === '1')
   const [homeKey, setHomeKey] = useState(0) // promjena = početni ekran ponovno učita grupe i popise
   const groupRef = useRef(groupId)
+  // Prijelaz među ekranima: dublje (grupa, popis) ulazi zdesna, natrag ulazi slijeva
+  const screenKey = !session ? 'auth' : groupId && listId ? `l:${groupId}:${listId}` : groupId ? `g:${groupId}` : `h:${homeKey}`
+  const level = !session ? 0 : groupId && listId ? 2 : groupId ? 1 : 0
+  const nav_ = useRef({ key: screenKey, level, dir: '' })
+  if (nav_.current.key !== screenKey) {
+    nav_.current = { key: screenKey, level, dir: level >= nav_.current.level ? 'fwd' : 'back' }
+  }
   groupRef.current = groupId
   // Natrag preko povijesti; ako povijest nema taj korak, samo promijeni ekran
   const closeGroup = useCallback(() => {
@@ -186,7 +193,7 @@ export default function App() {
 
   return (
     <div className="app">
-      {screen}
+      <div key={screenKey} className={`screen ${nav_.current.dir}`}>{screen}</div>
       {notice && <div className="toast" onClick={() => setNotice('')}>{notice}</div>}
     </div>
   )
