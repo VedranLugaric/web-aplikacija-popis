@@ -1,25 +1,221 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { cleanOrphanImages, removeGroup } from './images.js'
+import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
 
-export default function Groups({ user, onOpen, onNotice }) {
-  const [groups, setGroups] = useState(null)
+const TAB_KEY = 'popis:kartica'
+const TRASH_MS = 24 * 60 * 60 * 1000
+
+// Početni ekran: "Moji popisi" (osobni popisi, mogu se podijeliti) i "Grupe"
+export default function Groups({ user, onOpen, onOpenList, onNotice }) {
+  const [tab, setTab] = useState(() => localStorage.getItem(TAB_KEY) ?? 'popisi')
   const [profile, setProfile] = useState(null)
+
+  useEffect(() => localStorage.setItem(TAB_KEY, tab), [tab])
+  useEffect(() => {
+    supabase.from('profiles').select('display_name').eq('id', user.id).single()
+      .then(({ data }) => setProfile(data))
+  }, [user.id])
+
+  return (
+    <>
+      <header>
+        <h1>🛒 Popisi</h1>
+        <button className="header-btn" onClick={() => supabase.auth.signOut()}>Odjava</button>
+      </header>
+
+      <main>
+        {profile && <p className="hello">Pozdrav, {profile.display_name}!</p>}
+
+        <div className="tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'popisi'} className={tab === 'popisi' ? 'active' : ''} onClick={() => setTab('popisi')}>
+            📝 Moji popisi
+          </button>
+          <button role="tab" aria-selected={tab === 'grupe'} className={tab === 'grupe' ? 'active' : ''} onClick={() => setTab('grupe')}>
+            👥 Grupe
+          </button>
+        </div>
+
+        {tab === 'popisi'
+          ? <PersonalLists user={user} onOpenList={onOpenList} onNotice={onNotice} />
+          : <GroupList user={user} onOpen={onOpen} onNotice={onNotice} />}
+      </main>
+    </>
+  )
+}
+
+function PersonalLists({ user, onOpenList, onNotice }) {
+  const [lists, setLists] = useState(null)
+  const [trash, setTrash] = useState([])
+  const [trashOpen, setTrashOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    const [l, empty] = await Promise.all([
+      supabase
+        .from('lists')
+        .select('id, name, group_id, deleted_at, items(count), groups!inner(kind, owner_id, group_members(count))')
+        .eq('groups.kind', 'personal')
+        .eq('items.bought', false)
+        .order('created_at'),
+      // Moji osobni popisi koje je baza već trajno obrisala – počisti ostatke
+      supabase.from('groups').select('id, lists(count)').eq('kind', 'personal').eq('owner_id', user.id),
+    ])
+    if (l.error) return onNotice(errorText(l.error))
+    const mine = (x) => x.groups.owner_id === user.id
+    const trashed = l.data.filter((x) => x.deleted_at && mine(x))
+    const expired = trashed.filter((x) => Date.now() - new Date(x.deleted_at).getTime() > TRASH_MS)
+    setLists(l.data.filter((x) => !x.deleted_at))
+    setTrash(trashed.filter((x) => !expired.includes(x)))
+    for (const x of expired) removeGroup(x.group_id)
+    for (const g of empty.data ?? []) {
+      if ((g.lists[0]?.count ?? 0) === 0) cleanOrphanImages(g.id).then(() => removeGroup(g.id))
+    }
+  }, [user.id, onNotice])
+
+  useEffect(() => {
+    load()
+    const onVisible = () => document.visibilityState === 'visible' && load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
+
+  async function create(e) {
+    e.preventDefault()
+    const name = newName.trim()
+    if (!name) return
+    setBusy(true)
+    const { data: lid, error } = await supabase.rpc('create_personal_list', { list_name: name })
+    const row = !error && (await supabase.from('lists').select('group_id').eq('id', lid).single()).data
+    setBusy(false)
+    if (error || !row) return onNotice(errorText(error))
+    setNewName('')
+    onOpenList(row.group_id, lid)
+  }
+
+  async function remove(l) {
+    if (l.groups.owner_id === user.id) {
+      if (!confirm(`Premjestiti popis "${l.name}" u smeće? Možete ga vratiti u roku od 1 dana.`)) return
+      const { error } = await supabase.rpc('trash_list', { lid: l.id })
+      if (error) return onNotice(errorText(error))
+      onNotice(`Popis "${l.name}" je u smeću.`)
+    } else {
+      if (!confirm(`Maknuti popis "${l.name}" iz svojih popisa? Ostali ga i dalje vide.`)) return
+      const { error } = await supabase.from('group_members').delete().eq('group_id', l.group_id).eq('user_id', user.id)
+      if (error) return onNotice(errorText(error))
+      onNotice(`Popis "${l.name}" je maknut.`)
+    }
+    load()
+  }
+
+  async function restore(l) {
+    const { error } = await supabase.rpc('restore_list', { lid: l.id })
+    if (error) return onNotice(errorText(error))
+    onNotice(`Popis "${l.name}" je vraćen.`)
+    load()
+  }
+
+  async function deleteNow(l) {
+    if (!confirm(`Trajno obrisati popis "${l.name}"? Ovo se ne može poništiti.`)) return
+    const error = await removeGroup(l.group_id)
+    if (error) return onNotice(errorText(error))
+    load()
+  }
+
+  return (
+    <>
+      {lists === null ? (
+        <p className="loading">Učitavanje…</p>
+      ) : lists.length === 0 ? (
+        <p className="empty-small">Još nemate svoj popis. Napravite ga ispod – samo je vaš, a možete ga podijeliti s kim želite.</p>
+      ) : (
+        <ul className="list">
+          {lists.map((l) => {
+            const open = l.items[0]?.count ?? 0
+            const people = l.groups.group_members[0]?.count ?? 1
+            const mine = l.groups.owner_id === user.id
+            return (
+              <li key={l.id} className="list-row">
+                <button className="group-card" onClick={() => onOpenList(l.group_id, l.id)}>
+                  <span className="group-name">{l.name}</span>
+                  <span className="group-meta">
+                    {open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}
+                    {!mine ? ' · podijeljen s vama' : people > 1 ? ` · podijeljen (${people - 1})` : ''}
+                  </span>
+                  <span className="chevron">›</span>
+                </button>
+                <button
+                  className="list-delete"
+                  onClick={() => remove(l)}
+                  aria-label={mine ? `Premjesti popis ${l.name} u smeće` : `Makni popis ${l.name} iz svojih popisa`}
+                >
+                  ✕
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {trash.length > 0 && (
+        <button className="trash-link" onClick={() => setTrashOpen(true)}>🗑 Smeće ({trash.length})</button>
+      )}
+
+      <form className="card form new-group" onSubmit={create}>
+        <h2>Novi popis</h2>
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
+        <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
+      </form>
+
+      {trashOpen && (
+        <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>
+          <BackClose onClose={() => setTrashOpen(false)} />
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h2>Smeće</h2>
+            <p className="hint">Obrisani popisi ostaju ovdje 1 dan, a zatim se trajno brišu.</p>
+            {trash.length === 0 ? (
+              <p className="empty-small">Smeće je prazno.</p>
+            ) : (
+              <ul className="members">
+                {trash.map((l) => (
+                  <li key={l.id}>
+                    <span>
+                      {l.name}
+                      <span className="trash-meta">{timeLeft(l.deleted_at)}</span>
+                    </span>
+                    <span className="trash-actions">
+                      <button className="text-btn" onClick={() => restore(l)}>Vrati</button>
+                      <button className="link" onClick={() => deleteNow(l)}>Obriši</button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="secondary menu-btn" onClick={() => setTrashOpen(false)}>Zatvori</button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function GroupList({ user, onOpen, onNotice }) {
+  const [groups, setGroups] = useState(null)
+  const [newName, setNewName] = useState('')
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     supabase
       .from('groups')
       .select('id, name, owner_id, group_members(count)')
+      .eq('kind', 'group')
       .order('created_at')
       .then(({ data, error }) => {
-        if (error) setError(errorText(error))
+        if (error) onNotice(errorText(error))
         setGroups(data ?? [])
       })
-    supabase.from('profiles').select('display_name').eq('id', user.id).single()
-      .then(({ data }) => setProfile(data))
-  }, [user.id])
+  }, [user.id, onNotice])
 
   async function create(e) {
     e.preventDefault()
@@ -27,51 +223,47 @@ export default function Groups({ user, onOpen, onNotice }) {
     setBusy(true)
     const { data, error } = await supabase.rpc('create_group', { group_name: newName.trim() })
     setBusy(false)
-    if (error) return setError(errorText(error))
+    if (error) return onNotice(errorText(error))
     onNotice('Grupa je napravljena. Pozovite članove u postavkama grupe.')
     onOpen(data)
   }
 
   return (
     <>
-      <header>
-        <h1>🛒 Moje grupe</h1>
-        <button className="header-btn" onClick={() => supabase.auth.signOut()}>Odjava</button>
-      </header>
+      {groups === null ? (
+        <p className="loading">Učitavanje…</p>
+      ) : groups.length === 0 ? (
+        <p className="empty-small">Još niste ni u jednoj grupi. U grupi svi članovi vide sve njezine popise. Napravite novu ili otvorite poveznicu za poziv.</p>
+      ) : (
+        <ul className="list">
+          {groups.map((g) => (
+            <li key={g.id}>
+              <button className="group-card" onClick={() => onOpen(g.id)}>
+                <span className="group-name">{g.name}</span>
+                <span className="group-meta">
+                  {g.group_members[0]?.count ?? 1} član{plural(g.group_members[0]?.count ?? 1)}
+                  {g.owner_id === user.id && ' · vlasnik'}
+                </span>
+                <span className="chevron">›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <main>
-        {profile && <p className="hello">Pozdrav, {profile.display_name}!</p>}
-        {error && <p className="warning">{error}</p>}
-
-        {groups === null ? (
-          <p className="loading">Učitavanje…</p>
-        ) : groups.length === 0 ? (
-          <p className="empty-small">Još niste ni u jednoj grupi. Napravite novu ili otvorite poveznicu za poziv koju vam je netko poslao.</p>
-        ) : (
-          <ul className="list">
-            {groups.map((g) => (
-              <li key={g.id}>
-                <button className="group-card" onClick={() => onOpen(g.id)}>
-                  <span className="group-name">{g.name}</span>
-                  <span className="group-meta">
-                    {g.group_members[0]?.count ?? 1} član{plural(g.group_members[0]?.count ?? 1)}
-                    {g.owner_id === user.id && ' · vlasnik'}
-                  </span>
-                  <span className="chevron">›</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <form className="card form new-group" onSubmit={create}>
-          <h2>Nova grupa</h2>
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Obitelj, Stan…" maxLength={60} />
-          <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi grupu'}</button>
-        </form>
-      </main>
+      <form className="card form new-group" onSubmit={create}>
+        <h2>Nova grupa</h2>
+        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Obitelj, Stan…" maxLength={60} />
+        <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi grupu'}</button>
+      </form>
     </>
   )
+}
+
+function timeLeft(deletedAt) {
+  const ms = new Date(deletedAt).getTime() + TRASH_MS - Date.now()
+  const h = Math.max(0, Math.floor(ms / 3600000))
+  return h >= 1 ? `briše se za ${h} h` : 'briše se uskoro'
 }
 
 export function plural(n) {

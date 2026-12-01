@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useBackToClose } from './nav.js'
 import { IMAGE_BUCKET, appUrl, errorText, supabase } from './supabase.js'
 
-export default function GroupSettings({ group, members, user, onClose, onChanged, onLeft, onNotice }) {
+export default function GroupSettings({ group, members, user, personal = false, onClose, onChanged, onLeft, onNotice }) {
   const [code, setCode] = useState(group.invite_code)
   const [busy, setBusy] = useState(false)
   useBackToClose(onClose)
@@ -23,7 +23,8 @@ export default function GroupSettings({ group, members, user, onClose, onChanged
   async function share() {
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Popis za kupovinu', text: `Pridruži se grupi "${group.name}"`, url: link })
+        const text = personal ? `Dijelim s tobom popis "${group.name}"` : `Pridruži se grupi "${group.name}"`
+        await navigator.share({ title: 'Popis za kupovinu', text, url: link })
         return
       } catch (err) {
         if (err.name === 'AbortError') return
@@ -42,17 +43,17 @@ export default function GroupSettings({ group, members, user, onClose, onChanged
   })
 
   const removeMember = (m) => run(async () => {
-    if (!confirm(`Ukloniti ${m.profiles?.display_name ?? 'člana'} iz grupe?`)) return
+    if (!confirm(`Ukloniti ${m.profiles?.display_name ?? 'člana'} ${personal ? 's popisa' : 'iz grupe'}?`)) return
     const { error } = await supabase.from('group_members').delete().eq('group_id', group.id).eq('user_id', m.user_id)
     if (error) throw error
     onChanged()
   })
 
   const leave = () => run(async () => {
-    if (!confirm(`Izaći iz grupe "${group.name}"?`)) return
+    if (!confirm(personal ? `Maknuti popis "${group.name}" iz svojih popisa? Ostali ga i dalje vide.` : `Izaći iz grupe "${group.name}"?`)) return
     const { error } = await supabase.from('group_members').delete().eq('group_id', group.id).eq('user_id', user.id)
     if (error) throw error
-    onNotice('Izašli ste iz grupe.')
+    onNotice(personal ? 'Popis je maknut iz vaših popisa.' : 'Izašli ste iz grupe.')
     onLeft()
   })
 
@@ -70,11 +71,15 @@ export default function GroupSettings({ group, members, user, onClose, onChanged
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>{group.name}</h2>
+        <h2>{personal ? `Podijeli: ${group.name}` : group.name}</h2>
 
         <section>
-          <h3>Pozovi članove</h3>
-          <p className="hint">Pošaljite poveznicu osobama koje želite u grupi. Tko je otvori i prijavi se, postaje član.</p>
+          <h3>{personal ? 'Podijeli popis' : 'Pozovi članove'}</h3>
+          <p className="hint">
+            {personal
+              ? 'Pošaljite poveznicu osobama s kojima želite dijeliti ovaj popis. Vidjet će samo ovaj popis i moći dodavati i označavati stavke.'
+              : 'Pošaljite poveznicu osobama koje želite u grupi. Tko je otvori i prijavi se, postaje član.'}
+          </p>
           <div className="invite">
             <input readOnly value={link} onFocus={(e) => e.target.select()} />
             <button className="primary small" onClick={share}>Podijeli</button>
@@ -83,7 +88,7 @@ export default function GroupSettings({ group, members, user, onClose, onChanged
         </section>
 
         <section>
-          <h3>Članovi ({members.length})</h3>
+          <h3>{personal ? `Tko vidi popis (${members.length})` : `Članovi (${members.length})`}</h3>
           <ul className="members">
             {members.map((m) => (
               <li key={m.user_id}>
@@ -101,9 +106,11 @@ export default function GroupSettings({ group, members, user, onClose, onChanged
         </section>
 
         <div className="actions">
-          {isOwner
-            ? <button className="danger" onClick={deleteGroup} disabled={busy}>Obriši grupu</button>
-            : <button className="danger" onClick={leave} disabled={busy}>Izađi iz grupe</button>}
+          {personal
+            ? !isOwner && <button className="danger" onClick={leave} disabled={busy}>Makni iz mojih popisa</button>
+            : isOwner
+              ? <button className="danger" onClick={deleteGroup} disabled={busy}>Obriši grupu</button>
+              : <button className="danger" onClick={leave} disabled={busy}>Izađi iz grupe</button>}
           <button className="secondary" onClick={onClose}>Zatvori</button>
         </div>
       </div>

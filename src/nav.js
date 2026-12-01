@@ -7,9 +7,25 @@ import { useEffect, useRef } from 'react'
 // Povratci u povijesti su asinkroni; pamtimo na kojoj ćemo dubini završiti
 // kad se izvrše svi zatraženi koraci, da se dva povratka ne zbroje krivo.
 let expected = null
+let waiters = [] // koraci koji čekaju da se završi povratak u tijeku
 window.addEventListener('popstate', () => {
-  if (expected !== null && depth() <= expected) expected = null
+  if (expected !== null && depth() <= expected) {
+    expected = null
+    const w = waiters
+    waiters = []
+    w.forEach((fn) => fn())
+  }
 })
+
+// Izvrši odmah, ili tek kad se završi povratak koji je u tijeku
+function whenSettled(fn) {
+  if (expected === null) {
+    fn()
+    return () => {}
+  }
+  waiters.push(fn)
+  return () => { waiters = waiters.filter((x) => x !== fn) }
+}
 
 export const depth = () => window.history.state?.depth ?? 0
 const current = () => expected ?? depth()
@@ -20,7 +36,7 @@ function goBack(steps) {
 }
 
 export function push(state) {
-  window.history.pushState({ ...state, depth: depth() + 1 }, '')
+  whenSettled(() => window.history.pushState({ ...state, depth: depth() + 1 }, ''))
 }
 
 export function replace(state) {
@@ -48,20 +64,25 @@ export function useBackToClose(onClose) {
   ref.current = onClose
 
   useEffect(() => {
-    const myDepth = depth() + 1
-    window.history.pushState({ ...window.history.state, depth: myDepth, overlay: true }, '')
+    let myDepth = null
     let popped = false
     const onPop = () => {
-      if (depth() < myDepth) {
+      if (myDepth !== null && depth() < myDepth) {
         popped = true
         ref.current()
       }
     }
-    window.addEventListener('popstate', onPop)
+    // Ako se upravo zatvara drugi prozor, novi korak dodaj tek kad on završi
+    const cancel = whenSettled(() => {
+      myDepth = depth() + 1
+      window.history.pushState({ ...window.history.state, depth: myDepth, overlay: true }, '')
+      window.addEventListener('popstate', onPop)
+    })
     return () => {
+      cancel()
       window.removeEventListener('popstate', onPop)
       // Zatvoreno gumbom u aplikaciji – makni i taj korak iz povijesti
-      if (!popped && current() >= myDepth) goBack(current() - myDepth + 1)
+      if (myDepth !== null && !popped && current() >= myDepth) goBack(current() - myDepth + 1)
     }
   }, [])
 }

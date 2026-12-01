@@ -42,3 +42,12 @@ export async function cleanOrphanImages(groupId) {
   const { error } = await supabase.storage.from(IMAGE_BUCKET).remove(paths)
   if (!error) await supabase.from('orphan_images').delete().in('path', paths)
 }
+
+// Trajno obriši grupu (ili osobni popis) zajedno sa svim slikama – samo vlasnik
+export async function removeGroup(groupId) {
+  const bucket = supabase.storage.from(IMAGE_BUCKET)
+  const { data: files } = await bucket.list(groupId, { limit: 1000 })
+  if (files?.length) await bucket.remove(files.map((f) => `${groupId}/${f.name}`))
+  const { error } = await supabase.from('groups').delete().eq('id', groupId)
+  return error
+}

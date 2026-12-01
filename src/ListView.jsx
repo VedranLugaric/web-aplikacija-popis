@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import GroupSettings from './GroupSettings.jsx'
 import ItemForm from './ItemForm.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
@@ -21,9 +22,12 @@ function byOrder(a, b) {
   return time(b.sort_at) - time(a.sort_at)
 }
 
-export default function ListView({ groupId, listId, user, onBack, onNotice }) {
+export default function ListView({ groupId, listId, personal, user, onBack, onNotice }) {
   const [list, setList] = useState(null)
   const [names, setNames] = useState({})
+  const [members, setMembers] = useState([])
+  const [group, setGroup] = useState(null)
+  const [share, setShare] = useState(false)
   const [items, setItems] = useState(null)
   const [filter, setFilter] = useState(ALL)
   const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka
@@ -43,10 +47,11 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   )
 
   const load = useCallback(async () => {
-    const [l, m, it] = await Promise.all([
+    const [l, m, it, g] = await Promise.all([
       supabase.from('lists').select('id, name, group_id, deleted_at').eq('id', listId).maybeSingle(),
-      supabase.from('group_members').select('user_id, profiles(display_name)').eq('group_id', groupId),
+      supabase.from('group_members').select('user_id, role, profiles(display_name)').eq('group_id', groupId),
       supabase.from('items').select('*').eq('list_id', listId).order('sort_at', { ascending: false }),
+      personal ? supabase.from('groups').select('id, name, owner_id, invite_code').eq('id', groupId).maybeSingle() : { data: null },
     ])
     if (!l.error && (!l.data || l.data.deleted_at)) {
       onNotice(l.data ? 'Popis je premješten u smeće.' : 'Popis više ne postoji.')
@@ -55,6 +60,8 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     if (l.error || m.error || it.error) return onNotice(errorText(l.error || m.error || it.error))
     setList(l.data)
     setNames(Object.fromEntries(m.data.map((x) => [x.user_id, x.profiles?.display_name])))
+    setMembers(m.data)
+    setGroup(g.data)
     const old = it.data.filter(expired)
     setItems(it.data.filter((i) => !expired(i)))
     if (old.length) {
@@ -63,7 +70,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
         .then(({ error }) => !error && removeImages(old.map((i) => i.image_path)))
     }
     cleanOrphanImages(groupId)
-  }, [groupId, listId, onBack, onNotice])
+  }, [groupId, listId, personal, onBack, onNotice])
 
   useEffect(() => {
     load()
@@ -212,6 +219,9 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   const listRef = useRef(null)
   useFlip(listRef)
 
+  // Osobni popis u smeće stavlja samo vlasnik; ostali ga mogu samo napustiti
+  const canTrash = !personal || group?.owner_id === user.id
+
   const itemProps = { names, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
   const newItemDefaults = filter !== ALL && filter !== NONE ? { store: filter } : {}
 
@@ -282,11 +292,29 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
           <BackClose onClose={() => setMenu(false)} />
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2>{list.name}</h2>
+            {personal && group && (
+              <button className="primary menu-btn" onClick={() => { setMenu(false); setShare(true) }}>
+                {canTrash ? 'Podijeli popis' : 'S kim je podijeljen'}
+              </button>
+            )}
             <button className="secondary menu-btn" onClick={rename}>Preimenuj popis</button>
-            <button className="danger menu-btn" onClick={trashList}>Premjesti u smeće</button>
+            {canTrash && <button className="danger menu-btn" onClick={trashList}>Premjesti u smeće</button>}
             <button className="secondary menu-btn" onClick={() => setMenu(false)}>Zatvori</button>
           </div>
         </div>
+      )}
+
+      {share && group && list && (
+        <GroupSettings
+          personal
+          group={{ ...group, name: list.name }}
+          members={members}
+          user={user}
+          onClose={() => setShare(false)}
+          onChanged={load}
+          onLeft={onBack}
+          onNotice={onNotice}
+        />
       )}
 
       {undo && (
