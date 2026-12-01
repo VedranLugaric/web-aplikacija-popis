@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { appUrl, errorText, supabase } from './supabase.js'
+import Icon, { Mark } from './Icon.jsx'
 
 const MIN_PASSWORD = 8
 
@@ -60,7 +61,7 @@ export default function Auth({ hasInvite }) {
 
   return (
     <div className="auth">
-      <div className="auth-logo">🛒</div>
+      <div className="auth-logo"><Mark size={40} /></div>
       <h1>Popis za kupovinu</h1>
       {hasInvite && <p className="notice">Pozvani ste u grupu. Prijavite se ili napravite račun da biste joj se pridružili.</p>}
 
@@ -127,7 +128,7 @@ export function NewPassword({ onDone }) {
 
   return (
     <div className="auth">
-      <div className="auth-logo">🔑</div>
+      <div className="auth-logo"><Icon name="key" size={32} /></div>
       <form className="card form" onSubmit={submit}>
         <h2>Nova lozinka</h2>
         <label>

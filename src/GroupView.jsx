@@ -3,6 +3,7 @@ import GroupSettings from './GroupSettings.jsx'
 import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
 import { announceMember, errorText, supabase } from './supabase.js'
+import Icon from './Icon.jsx'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -117,10 +118,10 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   return (
     <>
       <header>
-        <button className="header-btn back" onClick={onBack} aria-label="Natrag na grupe">‹</button>
+        <button className="header-btn back" onClick={onBack} aria-label="Natrag na grupe"><Icon name="chevron-left" size={22} /></button>
         <h1 className="grow">{group?.name ?? '…'}</h1>
         <button className="header-btn" onClick={() => setSettings(true)} disabled={!group} aria-label="Članovi i postavke">
-          👥 {members.length || ''}
+          <Icon name="users" /> <span className="num">{members.length || ''}</span>
         </button>
       </header>
 
@@ -138,9 +139,9 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
                   <button className="group-card" onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
                     <span className="group-meta">{open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}</span>
-                    <span className="chevron">›</span>
+                    <Icon name="chevron-right" className="chevron" />
                   </button>
-                  <button className="list-delete" onClick={() => trashList(l)} aria-label={`Premjesti popis ${l.name} u smeće`}>✕</button>
+                  <button className="list-delete" onClick={() => trashList(l)} aria-label={`Premjesti popis ${l.name} u smeće`}><Icon name="x" /></button>
                 </li>
               )
             })}
@@ -148,7 +149,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         )}
 
         {trash.length > 0 && (
-          <button className="trash-link" onClick={() => setTrashOpen(true)}>🗑 Smeće ({trash.length})</button>
+          <button className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={16} /> Smeće <span className="num">{trash.length}</span></button>
         )}
 
         <form className="card form new-group" onSubmit={create}>

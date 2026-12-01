@@ -4,6 +4,7 @@ import { useBackToClose } from './nav.js'
 import { resizeImage } from './storage.js'
 import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
+import Icon from './Icon.jsx'
 
 const OTHER = '__ostalo__'
 
@@ -159,7 +160,7 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
           </div>
         ) : (
           <label className="image-btn">
-            📷 Dodaj sliku
+            <Icon name="camera" /> Dodaj sliku
             <input type="file" accept="image/*" onChange={pickImage} hidden />
           </label>
         )}

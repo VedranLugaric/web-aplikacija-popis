@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { useBackToClose } from './nav.js'
 import { IMAGE_BUCKET, appUrl, errorText, supabase } from './supabase.js'
+import Icon from './Icon.jsx'
 
 export default function GroupSettings({ group, members, user, personal = false, onClose, onChanged, onLeft, onNotice }) {
   const [code, setCode] = useState(group.invite_code)
@@ -115,7 +116,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
           <div className="invite">
             <input readOnly value={link} onFocus={(e) => e.target.select()} />
             <button className={`secondary small copy-btn${copied ? ' done' : ''}`} onClick={copyLink} aria-live="polite">
-              {copied ? 'Kopirano ✓' : 'Kopiraj'}
+              {copied ? <><Icon name="check" size={16} /> Kopirano</> : 'Kopiraj'}
             </button>
             <button className="primary small" onClick={share}>Podijeli</button>
           </div>

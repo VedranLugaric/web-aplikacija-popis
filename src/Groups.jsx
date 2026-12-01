@@ -4,6 +4,7 @@ import { cleanOrphanImages, removeGroup } from './images.js'
 import MoveToGroup from './MoveToGroup.jsx'
 import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
+import Icon, { Mark } from './Icon.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
@@ -22,20 +23,19 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
   return (
     <>
       <header>
-        <h1>🛒 Popisi</h1>
+        <h1 className="brand"><Mark /> Popisi</h1>
+        {profile && <span className="who">{profile.display_name}</span>}
         <button className="header-btn" onClick={() => supabase.auth.signOut()}>Odjava</button>
       </header>
 
       <main className="split">
-        {profile && <p className="hello">Pozdrav, {profile.display_name}!</p>}
-
         <div className={`tabs${tab === 'grupe' ? ' second' : ''}`} role="tablist">
           <span className="tabs-indicator" aria-hidden="true" />
           <button role="tab" aria-selected={tab === 'popisi'} className={tab === 'popisi' ? 'active' : ''} onClick={() => setTab('popisi')}>
-            📝 Moji popisi
+            <Icon name="list" /> Moji popisi
           </button>
           <button role="tab" aria-selected={tab === 'grupe'} className={tab === 'grupe' ? 'active' : ''} onClick={() => setTab('grupe')}>
-            👥 Grupe
+            <Icon name="users" /> Grupe
           </button>
         </div>
 
@@ -158,7 +158,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
                     {open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}
                     {!mine ? ' · podijeljen s vama' : people > 1 ? ` · podijeljen (${people - 1})` : ''}
                   </span>
-                  <span className="chevron">›</span>
+                  <Icon name="chevron-right" className="chevron" />
                 </button>
                 {mine && (
                   <button className="list-move" onClick={() => startMove(l)} aria-label={`Premjesti popis ${l.name} u grupu`} title="Premjesti u grupu">
@@ -174,7 +174,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
                   onClick={() => remove(l)}
                   aria-label={mine ? `Premjesti popis ${l.name} u smeće` : `Makni popis ${l.name} iz svojih popisa`}
                 >
-                  ✕
+                  <Icon name="x" />
                 </button>
               </li>
             )
@@ -183,7 +183,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
       )}
 
       {trash.length > 0 && (
-        <button className="trash-link" onClick={() => setTrashOpen(true)}>🗑 Smeće ({trash.length})</button>
+        <button className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={16} /> Smeće <span className="num">{trash.length}</span></button>
       )}
 
       <form className="card form new-group" onSubmit={create}>
@@ -289,7 +289,7 @@ function GroupList({ user, onOpen, onNotice }) {
                   {g.group_members[0]?.count ?? 1} član{plural(g.group_members[0]?.count ?? 1)}
                   {g.owner_id === user.id && ' · vlasnik'}
                 </span>
-                <span className="chevron">›</span>
+                <Icon name="chevron-right" className="chevron" />
               </button>
             </li>
           ))}

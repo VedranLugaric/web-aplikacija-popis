@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { removeGroup } from './images.js'
 import { useBackToClose } from './nav.js'
 import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
+import Icon from './Icon.jsx'
 
 // Premještanje osobnog popisa u grupu. Osobe s kojima je popis podijeljen,
 // a nisu u odabranoj grupi, vlasnik dodaje u grupu ili ih ne dodaje (tada popis više ne vide).
@@ -78,7 +79,7 @@ export default function MoveToGroup({ list, group, members, user, onClose, onMov
                   <li key={g.id}>
                     <button className="group-card" onClick={() => pick(g)}>
                       <span className="group-name">{g.name}</span>
-                      <span className="chevron">›</span>
+                      <Icon name="chevron-right" className="chevron" />
                     </button>
                   </li>
                 ))}

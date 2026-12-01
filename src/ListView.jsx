@@ -7,6 +7,7 @@ import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
 import { IMAGE_BUCKET, errorText, supabase, announceMember } from './supabase.js'
+import Icon from './Icon.jsx'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
@@ -242,14 +243,14 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   return (
     <>
       <header>
-        <button className="header-btn back" onClick={onBack} aria-label="Natrag na popise">‹</button>
+        <button className="header-btn back" onClick={onBack} aria-label="Natrag na popise"><Icon name="chevron-left" size={22} /></button>
         <h1 className="grow">{list?.name ?? '…'}</h1>
-        <button className="header-btn" onClick={() => setMenu(true)} disabled={!list} aria-label="Uredi popis">⋯</button>
+        <button className="header-btn" onClick={() => setMenu(true)} disabled={!list} aria-label="Uredi popis"><Icon name="more" size={20} /></button>
       </header>
 
       <main>
-        <div className="sub-count">{openTotal} za kupiti</div>
-        {list && !canEdit && <p className="readonly-note">👁 Ovaj popis možete samo gledati. Vlasnik vam može dopustiti uređivanje.</p>}
+        <div className="sub-count"><span className="num">{openTotal}</span> za kupiti</div>
+        {list && !canEdit && <p className="readonly-note"><Icon name="eye" size={16} /> Ovaj popis možete samo gledati. Vlasnik vam može dopustiti uređivanje.</p>}
 
         {storeChips.length > 0 && (
           <div className="chips" role="group" aria-label="Filtriraj po dućanu">
@@ -275,7 +276,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (
                 <li className="bought-heading">
-                  <h2>🛒 U košarici / kupljeno <span className="bought-count">{marked.length}</span></h2>
+                  <h2>U košarici / kupljeno <span className="bought-count">{marked.length} kom</span></h2>
                 </li>
               )}
               <Item item={item} {...itemProps} />
@@ -545,8 +546,8 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
           {item.description && <div className="desc">{item.description}</div>}
           {(item.store || author) && (
             <div className="meta">
-              {item.store && <span>📍 {item.store}</span>}
-              {author && <span>👤 {author}</span>}
+              {item.store && <span><Icon name="pin" size={14} /> {item.store}</span>}
+              {author && <span><Icon name="user" size={14} /> {author}</span>}
             </div>
           )}
         </div>
@@ -558,7 +559,7 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
           aria-pressed={item.bought}
           aria-label={item.bought ? `Odznači ${item.name}` : `Označi ${item.name} kao uzeto`}
         >
-          ✓
+          <Icon name="check" size={20} />
         </button>
       </div>
     </li>
