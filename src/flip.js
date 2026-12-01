@@ -9,6 +9,18 @@ const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
 export const LEAVE_MS = 220 // koliko traje izlazak kartice prije nego nestane s popisa
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Položaj u rasporedu, zbrojen kroz sve roditelje: kad se roditelj pomiče animacijom (npr. lista
+// izlazi pri promjeni kartice), on postane "offsetParent", ali zbroj ostaje isti, pa nema lažnog pomaka.
+function layoutPos(el) {
+  let x = 0
+  let y = 0
+  for (let e = el; e; e = e.offsetParent) {
+    x += e.offsetLeft
+    y += e.offsetTop
+  }
+  return [x, y]
+}
+
 export function useFlipLayout(ref) {
   const prev = useRef(new Map())
   useLayoutEffect(() => {
@@ -17,7 +29,7 @@ export function useFlipLayout(ref) {
     const now = new Map()
     for (const el of root.querySelectorAll('[data-flip]')) {
       if (!el.offsetParent || getComputedStyle(el).position === 'sticky') continue
-      now.set(el.dataset.flip, [el, el.offsetLeft, el.offsetTop])
+      now.set(el.dataset.flip, [el, ...layoutPos(el)])
     }
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (const [key, [el, x, y]] of now) {
