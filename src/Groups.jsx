@@ -27,7 +27,8 @@ export default function Groups({ user, onOpen, onOpenList, onNotice }) {
       <main>
         {profile && <p className="hello">Pozdrav, {profile.display_name}!</p>}
 
-        <div className="tabs" role="tablist">
+        <div className={`tabs${tab === 'grupe' ? ' second' : ''}`} role="tablist">
+          <span className="tabs-indicator" aria-hidden="true" />
           <button role="tab" aria-selected={tab === 'popisi'} className={tab === 'popisi' ? 'active' : ''} onClick={() => setTab('popisi')}>
             📝 Moji popisi
           </button>
