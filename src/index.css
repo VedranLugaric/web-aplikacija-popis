@@ -65,6 +65,8 @@ main { padding: 16px 12px; }
 .empty { text-align: center; color: var(--muted); margin-top: 28vh; line-height: 1.6; }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Položaji stavki (animacija premještanja) mjere se prema samom popisu, ne prema ekranu koji upravo uplovljava */
+.items-list { position: relative; }
 
 .item {
   display: flex; align-items: center; gap: 12px;
