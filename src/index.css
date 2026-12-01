@@ -579,3 +579,8 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .list.enter > li:nth-child(5) { animation-delay: 200ms; }
 .list.enter > li:nth-child(n+6) { animation-delay: 250ms; }
 @media (prefers-reduced-motion: reduce) { .list.enter > li { animation: none; } }
+
+/* Obrazac za novi popis / grupu pojavi se jednom, na svom mjestu, čim se popis učita */
+.new-group { animation: form-in .35s var(--ease) .1s backwards; }
+@keyframes form-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .new-group { animation: none; } }

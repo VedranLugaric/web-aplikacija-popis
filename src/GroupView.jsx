@@ -154,11 +154,14 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
           <button className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={16} /> Smeće <span className="num">{trash.length}</span></button>
         )}
 
-        <form className="card form new-group" onSubmit={create}>
-          <h2>Novi popis</h2>
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Tjedna kupovina, Roštilj…" maxLength={60} />
-          <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
-        </form>
+        {/* Obrazac tek kad je popis učitan, da se pojavi odmah na svom mjestu i ne skače */}
+        {lists !== null && (
+          <form className="card form new-group" onSubmit={create}>
+            <h2>Novi popis</h2>
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Tjedna kupovina, Roštilj…" maxLength={60} />
+            <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
+          </form>
+        )}
       </main>
 
       {ask && (

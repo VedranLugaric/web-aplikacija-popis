@@ -227,11 +227,14 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
         <button className="trash-link" onClick={() => setTrashOpen(true)}><Icon name="trash" size={16} /> Smeće <span className="num">{trash.length}</span></button>
       )}
 
-      <form className="card form new-group" onSubmit={create}>
-        <h2>Novi popis</h2>
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
-        <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
-      </form>
+      {/* Obrazac tek kad je popis učitan, da se pojavi odmah na svom mjestu i ne skače */}
+      {lists !== null && (
+        <form className="card form new-group" onSubmit={create}>
+          <h2>Novi popis</h2>
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
+          <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
+        </form>
+      )}
 
       {moving && (
         <MoveToGroup
@@ -365,11 +368,14 @@ function GroupList({ user, onOpen, onNotice }) {
         </ul>
       )}
 
-      <form className="card form new-group" onSubmit={create}>
-        <h2>Nova grupa</h2>
-        <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Obitelj, Stan…" maxLength={60} />
-        <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi grupu'}</button>
-      </form>
+      {/* Obrazac tek kad je popis učitan, da se pojavi odmah na svom mjestu i ne skače */}
+      {groups !== null && (
+        <form className="card form new-group" onSubmit={create}>
+          <h2>Nova grupa</h2>
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Obitelj, Stan…" maxLength={60} />
+          <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi grupu'}</button>
+        </form>
+      )}
     </>
   )
 }
