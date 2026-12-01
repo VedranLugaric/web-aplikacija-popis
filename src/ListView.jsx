@@ -13,9 +13,10 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 const ALL = '__svi__'
 const NONE = '__bez__'
 const UNDO_MS = 4000
-const BOUGHT_TTL_MS = 4 * 60 * 60 * 1000 // kupljeno se briše nakon 4 h
+// Kupljeno se briše u ponoć: sve što je kupljeno prije današnje ponoći (baza to radi i sama)
+const lastMidnight = () => new Date().setHours(0, 0, 0, 0)
 
-const expired = (i) => i.bought && i.bought_at && Date.now() - new Date(i.bought_at).getTime() > BOUGHT_TTL_MS
+const expired = (i) => i.bought && i.bought_at && new Date(i.bought_at).getTime() < lastMidnight()
 
 const time = (t) => (t ? Date.parse(t) : 0)
 
@@ -71,7 +72,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
     const old = it.data.filter(expired)
     setItems(it.data.filter((i) => !expired(i)))
     if (old.length) {
-      // Baza ih briše i sama (svakih 10 min); ovdje odmah, zajedno sa slikama
+      // Baza ih briše i sama (svaki puni sat provjeri ponoć); ovdje odmah, zajedno sa slikama
       supabase.from('items').delete().in('id', old.map((i) => i.id))
         .then(({ error }) => !error && removeImages(old.map((i) => i.image_path)))
     }

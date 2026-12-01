@@ -34,7 +34,7 @@ export async function removeImages(paths) {
   if (list.length) await supabase.storage.from(IMAGE_BUCKET).remove(list)
 }
 
-// Slike stavki koje je baza obrisala sama (npr. kupljeno prije 4 h) – makni ih iz spremišta
+// Slike stavki koje je baza obrisala sama (npr. kupljeno prije ponoći) – makni ih iz spremišta
 export async function cleanOrphanImages(groupId) {
   const { data } = await supabase.from('orphan_images').select('path').eq('group_id', groupId)
   if (!data?.length) return
