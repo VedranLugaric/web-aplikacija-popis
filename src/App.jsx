@@ -153,7 +153,7 @@ export default function App() {
   else if (!session) screen = <Auth hasInvite={!!localStorage.getItem(INVITE_KEY)} />
   else if (groupId && listId) screen = <ListView key={`${groupId}:${listId}`} groupId={groupId} listId={listId} personal={personal} user={session.user} onBack={closeList} onMoved={movedToGroup} onNotice={setNotice} />
   else if (groupId) screen = <GroupView key={groupId} groupId={groupId} user={session.user} onBack={closeGroup} onOpenList={openList} onNotice={setNotice} />
-  else screen = <Groups user={session.user} onOpen={openGroup} onOpenList={openPersonalList} onNotice={setNotice} />
+  else screen = <Groups user={session.user} onOpen={openGroup} onOpenList={openPersonalList} onMoved={movedToGroup} onNotice={setNotice} />
 
   return (
     <div className="app">

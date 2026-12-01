@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { cleanOrphanImages, removeGroup } from './images.js'
+import MoveToGroup from './MoveToGroup.jsx'
 import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
 
@@ -7,7 +9,7 @@ const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
 
 // Početni ekran: "Moji popisi" (osobni popisi, mogu se podijeliti) i "Grupe"
-export default function Groups({ user, onOpen, onOpenList, onNotice }) {
+export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) {
   const [tab, setTab] = useState(() => localStorage.getItem(TAB_KEY) ?? 'popisi')
   const [profile, setProfile] = useState(null)
 
@@ -38,14 +40,15 @@ export default function Groups({ user, onOpen, onOpenList, onNotice }) {
         </div>
 
         {tab === 'popisi'
-          ? <PersonalLists user={user} onOpenList={onOpenList} onNotice={onNotice} />
+          ? <PersonalLists user={user} onOpenList={onOpenList} onMoved={onMoved} onNotice={onNotice} />
           : <GroupList user={user} onOpen={onOpen} onNotice={onNotice} />}
       </main>
     </>
   )
 }
 
-function PersonalLists({ user, onOpenList, onNotice }) {
+function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
+  const [moving, setMoving] = useState(null) // { list, members }
   const [lists, setLists] = useState(null)
   const [trash, setTrash] = useState([])
   const [trashOpen, setTrashOpen] = useState(false)
@@ -110,6 +113,13 @@ function PersonalLists({ user, onOpenList, onNotice }) {
     load()
   }
 
+  // Premještanje u grupu: treba popis osoba s kojima je popis podijeljen
+  async function startMove(l) {
+    const { data, error } = await supabase.from('group_members').select('user_id, role, profiles(display_name)').eq('group_id', l.group_id)
+    if (error) return onNotice(errorText(error))
+    setMoving({ list: l, members: data })
+  }
+
   async function restore(l) {
     const { error } = await supabase.rpc('restore_list', { lid: l.id })
     if (error) return onNotice(errorText(error))
@@ -146,6 +156,15 @@ function PersonalLists({ user, onOpenList, onNotice }) {
                   </span>
                   <span className="chevron">›</span>
                 </button>
+                {mine && (
+                  <button className="list-move" onClick={() => startMove(l)} aria-label={`Premjesti popis ${l.name} u grupu`} title="Premjesti u grupu">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                      <path d="M2 20c0-2.8 2.7-4.5 6-4.5 1.2 0 2.3.2 3.2.6M13 20c.3-2.4 2.3-4 5-4 .6 0 1.2.1 1.7.2" />
+                      <path d="M18 18.5l2.5 2.5M20.5 18.5V21H18" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   className="list-delete"
                   onClick={() => remove(l)}
@@ -168,6 +187,21 @@ function PersonalLists({ user, onOpenList, onNotice }) {
         <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
         <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
       </form>
+
+      {moving && (
+        <MoveToGroup
+          list={moving.list}
+          group={{ id: moving.list.group_id }}
+          members={moving.members}
+          user={user}
+          onClose={() => setMoving(null)}
+          onMoved={(g, l) => {
+            flushSync(() => setMoving(null))
+            onMoved(g, l)
+          }}
+          onNotice={onNotice}
+        />
+      )}
 
       {trashOpen && (
         <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>

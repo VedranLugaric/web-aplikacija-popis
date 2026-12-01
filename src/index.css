@@ -308,10 +308,12 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 /* ---------- Brisanje popisa (kućica s ✕) ---------- */
 .list-row { display: flex; gap: 8px; align-items: stretch; }
 .list-row .group-card { flex: 1; min-width: 0; }
-.list-delete {
+.list-delete, .list-move {
   flex: none; width: 48px; border-radius: 14px; border: 1px solid var(--border);
   background: #fff; color: var(--muted); font-size: 1rem;
 }
+.list-move { display: grid; place-items: center; color: var(--green); }
+.list-move:active { background: var(--green-light); }
 .list-delete:active { background: #fdecea; border-color: #f1c4bf; color: var(--danger); }
 
 /* Dopuštenje uređivanja (osobni popis) */
