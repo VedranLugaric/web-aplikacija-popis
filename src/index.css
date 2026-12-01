@@ -507,7 +507,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 
 /* Nekupljene stavke se jače ističu od kupljenih: listić koji lagano leži na papiru */
 .item:not(.bought) {
-  border-color: var(--border-strong);
-  box-shadow: 0 1px 2px rgba(28, 27, 25, .07), 0 6px 16px rgba(28, 27, 25, .06);
+  border-color: rgba(28, 27, 25, .2);
+  box-shadow: inset 3px 0 0 var(--green), 0 1px 2px rgba(28, 27, 25, .1), 0 8px 20px rgba(28, 27, 25, .09);
 }
 .item:not(.bought) .name { font-size: 1.03rem; color: var(--text); }
