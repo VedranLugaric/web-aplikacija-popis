@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
-import { removeImages } from './images.js'
+import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
 import { errorText, supabase } from './supabase.js'
 
@@ -47,6 +47,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
     const expired = t.data.filter((x) => Date.now() - new Date(x.deleted_at).getTime() > TRASH_DAYS_MS)
     setTrash(t.data.filter((x) => !expired.includes(x)))
     if (expired.length) purge(expired.map((x) => x.id))
+    cleanOrphanImages(groupId)
   }, [groupId, onBack, onNotice])
 
   useEffect(() => {

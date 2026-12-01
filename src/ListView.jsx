@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
-import { removeImages, useImageUrl } from './images.js'
+import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
 import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
@@ -8,6 +8,18 @@ import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
 const ALL = '__svi__'
 const NONE = '__bez__'
 const UNDO_MS = 4000
+const BOUGHT_TTL_MS = 4 * 60 * 60 * 1000 // kupljeno se briše nakon 4 h
+
+const expired = (i) => i.bought && i.bought_at && Date.now() - new Date(i.bought_at).getTime() > BOUGHT_TTL_MS
+
+const time = (t) => (t ? Date.parse(t) : 0)
+
+// Neoznačene: najnovije gore; označene na kraju, redom kako su označene
+function byOrder(a, b) {
+  if (a.bought !== b.bought) return a.bought ? 1 : -1
+  if (a.bought) return time(a.bought_at) - time(b.bought_at)
+  return time(b.sort_at) - time(a.sort_at)
+}
 
 export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   const [list, setList] = useState(null)
@@ -34,7 +46,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     const [l, m, it] = await Promise.all([
       supabase.from('lists').select('id, name, group_id, deleted_at').eq('id', listId).maybeSingle(),
       supabase.from('group_members').select('user_id, profiles(display_name)').eq('group_id', groupId),
-      supabase.from('items').select('*').eq('list_id', listId).order('created_at', { ascending: false }),
+      supabase.from('items').select('*').eq('list_id', listId).order('sort_at', { ascending: false }),
     ])
     if (!l.error && (!l.data || l.data.deleted_at)) {
       onNotice(l.data ? 'Popis je premješten u smeće.' : 'Popis više ne postoji.')
@@ -43,7 +55,14 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
     if (l.error || m.error || it.error) return onNotice(errorText(l.error || m.error || it.error))
     setList(l.data)
     setNames(Object.fromEntries(m.data.map((x) => [x.user_id, x.profiles?.display_name])))
-    setItems(it.data)
+    const old = it.data.filter(expired)
+    setItems(it.data.filter((i) => !expired(i)))
+    if (old.length) {
+      // Baza ih briše i sama (svakih 10 min); ovdje odmah, zajedno sa slikama
+      supabase.from('items').delete().in('id', old.map((i) => i.id))
+        .then(({ error }) => !error && removeImages(old.map((i) => i.image_path)))
+    }
+    cleanOrphanImages(groupId)
   }, [groupId, listId, onBack, onNotice])
 
   useEffect(() => {
@@ -67,7 +86,7 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   useEffect(() => () => flushDelete(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hiddenId = undo?.id
-  const shown = (items ?? []).filter((i) => i.id !== hiddenId)
+  const shown = (items ?? []).filter((i) => i.id !== hiddenId).sort(byOrder)
 
   // Dućani koji se pojavljuju na ovom popisu (za filter)
   const storeChips = useMemo(() => {
@@ -113,12 +132,19 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
   }
 
   async function toggle(item) {
-    upsert({ ...item, bought: !item.bought })
-    const { error } = await supabase.from('items').update({ bought: !item.bought }).eq('id', item.id)
+    const bought = !item.bought
+    const now = new Date().toISOString()
+    // Odmah premjesti: označeno na kraj popisa, odznačeno na kraj neoznačenih
+    const lastOpen = Math.min(Date.now(), ...(items ?? []).filter((i) => !i.bought && i.id !== item.id).map((i) => time(i.sort_at)))
+    upsert(bought
+      ? { ...item, bought, bought_at: now }
+      : { ...item, bought, bought_at: null, sort_at: new Date(lastOpen - 1).toISOString() })
+    const { data, error } = await supabase.from('items').update({ bought }).eq('id', item.id).select().single()
     if (error) {
       upsert(item)
-      onNotice(errorText(error))
+      return onNotice(errorText(error))
     }
+    upsert(data)
   }
 
   async function reallyDelete(item) {
