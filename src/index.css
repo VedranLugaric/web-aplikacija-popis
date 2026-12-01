@@ -32,7 +32,9 @@ body { margin: 0; overflow-x: clip; } /* bez vlastite pozadine: inače bi prekri
 /* Papir je zaseban sloj koji stoji dok sadržaj klizi preko njega. background-attachment: fixed
    bi mobitel tjerao da cijeli zgužvani papir iscrtava ponovno pri svakom pomaku (trzavo skrolanje). */
 body::before {
-  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  /* Visina = najveći mogući ekran (traka s adresom skrivena). Kad se na dnu popisa traka
+     ponovno pojavi ili sakrije, sloj ne mijenja veličinu, pa se papir ne pomiče. */
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
   background: var(--paper-bg); background-size: 180px 180px, cover, auto;
   will-change: transform;
 }
