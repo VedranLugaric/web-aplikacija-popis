@@ -27,14 +27,14 @@
 }
 
 * { box-sizing: border-box; }
-html { overflow-x: clip; }
+html { overflow-x: clip; overscroll-behavior-y: none; } /* bez odskakivanja stranice na kraju popisa */
 body { margin: 0; overflow-x: clip; } /* bez vlastite pozadine: inače bi prekrila papirnati sloj ispod */
 /* Papir je zaseban sloj koji stoji dok sadržaj klizi preko njega. background-attachment: fixed
    bi mobitel tjerao da cijeli zgužvani papir iscrtava ponovno pri svakom pomaku (trzavo skrolanje). */
 body::before {
-  /* Visina = najveći mogući ekran (traka s adresom skrivena). Kad se na dnu popisa traka
-     ponovno pojavi ili sakrije, sloj ne mijenja veličinu, pa se papir ne pomiče. */
-  content: ''; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
+  /* Visina = najveći mogući ekran, a sloj je pričvršćen uz DNO ekrana: kad se gornja traka
+     s adresom pojavi ili sakrije, dno ekrana ostaje na mjestu, pa se ni papir ne pomiče. */
+  content: ''; position: fixed; bottom: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none;
   background: var(--paper-bg); background-size: 180px 180px, cover, auto;
   will-change: transform;
 }
