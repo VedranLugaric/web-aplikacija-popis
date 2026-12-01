@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
 import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
-import { errorText, supabase } from './supabase.js'
+import { announceMember, errorText, supabase } from './supabase.js'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -55,6 +55,11 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
     const channel = supabase
       .channel(`lists-${groupId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lists', filter: `group_id=eq.${groupId}` }, load)
+      // Netko se pridružio preko poveznice – odmah ga prikaži
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_members', filter: `group_id=eq.${groupId}` }, (p) => {
+        load()
+        if (p.new?.user_id !== user.id) announceMember(p.new?.user_id, (n) => `${n} se pridružuje grupi.`, onNotice)
+      })
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
@@ -62,7 +67,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [groupId, load])
+  }, [groupId, load, user.id, onNotice])
 
   async function purge(ids) {
     const { data: rows } = await supabase.from('items').select('image_path').in('list_id', ids).not('image_path', 'is', null)

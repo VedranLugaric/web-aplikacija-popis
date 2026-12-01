@@ -28,3 +28,10 @@ export function errorText(error) {
   const hit = Object.keys(MESSAGES).find((k) => msg.includes(k))
   return hit ? MESSAGES[hit] : msg
 }
+
+// Obavijest o novom članu: dohvati ime i prikaži poruku
+export async function announceMember(userId, text, onNotice) {
+  if (!userId) return
+  const { data } = await supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle()
+  onNotice(text(data?.display_name ?? 'Novi član'))
+}

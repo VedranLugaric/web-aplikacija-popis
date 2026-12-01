@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import { useBackToClose } from './nav.js'
 import { IMAGE_BUCKET, appUrl, errorText, supabase } from './supabase.js'
 
 export default function GroupSettings({ group, members, user, personal = false, onClose, onChanged, onLeft, onNotice }) {
   const [code, setCode] = useState(group.invite_code)
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [removing, setRemoving] = useState(null) // član koji čeka potvrdu uklanjanja
   useBackToClose(onClose)
   const isOwner = group.owner_id === user.id
   const link = `${appUrl()}?pozivnica=${code}`
@@ -55,10 +58,26 @@ export default function GroupSettings({ group, members, user, personal = false, 
     onChanged()
   })
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      const input = document.createElement('textarea')
+      input.value = link
+      document.body.appendChild(input)
+      input.select()
+      document.execCommand('copy')
+      input.remove()
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   const removeMember = (m) => run(async () => {
-    if (!confirm(`Ukloniti ${m.profiles?.display_name ?? 'člana'} ${personal ? 's popisa' : 'iz grupe'}?`)) return
     const { error } = await supabase.from('group_members').delete().eq('group_id', group.id).eq('user_id', m.user_id)
     if (error) throw error
+    setRemoving(null)
+    onNotice(`${m.profiles?.display_name ?? 'Član'} ${personal ? 'više nema pristup popisu' : 'je uklonjen iz grupe'}.`)
     onChanged()
   })
 
@@ -95,6 +114,9 @@ export default function GroupSettings({ group, members, user, personal = false, 
           </p>
           <div className="invite">
             <input readOnly value={link} onFocus={(e) => e.target.select()} />
+            <button className={`secondary small copy-btn${copied ? ' done' : ''}`} onClick={copyLink} aria-live="polite">
+              {copied ? 'Kopirano ✓' : 'Kopiraj'}
+            </button>
             <button className="primary small" onClick={share}>Podijeli</button>
           </div>
           {isOwner && <button className="text-btn" onClick={regenerate} disabled={busy}>Poništi staru i napravi novu poveznicu</button>}
@@ -128,7 +150,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
                   <span className="member-role">{m.can_edit ? 'uređuje' : 'samo gleda'}</span>
                 ))}
                 {isOwner && m.role !== 'owner' && (
-                  <button className="remove-member" onClick={() => removeMember(m)} disabled={busy}>Ukloni</button>
+                  <button className="remove-member" onClick={() => setRemoving(m)} disabled={busy}>Ukloni</button>
                 )}
                 </span>
               </li>
@@ -145,6 +167,19 @@ export default function GroupSettings({ group, members, user, personal = false, 
           <button className="secondary" onClick={onClose}>Zatvori</button>
         </div>
       </div>
+      {removing && (
+        <ConfirmDialog
+          danger
+          busy={busy}
+          title={personal ? 'Maknuti pristup popisu?' : 'Ukloniti iz grupe?'}
+          text={personal
+            ? `${removing.profiles?.display_name ?? 'Ova osoba'} više neće vidjeti popis "${group.name}".`
+            : `${removing.profiles?.display_name ?? 'Ova osoba'} više neće imati pristup grupi "${group.name}" ni njezinim popisima.`}
+          confirmLabel="Ukloni"
+          onConfirm={() => removeMember(removing)}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
     </div>
   )
 }

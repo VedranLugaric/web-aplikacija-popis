@@ -6,7 +6,7 @@ import MoveToGroup from './MoveToGroup.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
-import { IMAGE_BUCKET, errorText, supabase } from './supabase.js'
+import { IMAGE_BUCKET, errorText, supabase, announceMember } from './supabase.js'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
@@ -84,6 +84,12 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
         else upsert(p.new)
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'group_members', filter: `group_id=eq.${groupId}` }, () => load())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_members', filter: `group_id=eq.${groupId}` }, (p) => {
+        load()
+        if (p.new?.user_id !== user.id) {
+          announceMember(p.new?.user_id, (n) => personal ? `${n} sada vidi ovaj popis.` : `${n} se pridružuje grupi.`, onNotice)
+        }
+      })
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
@@ -91,7 +97,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [groupId, listId, load, upsert])
+  }, [groupId, listId, load, upsert, user.id, personal, onNotice])
 
   // Pri izlasku s popisa izvrši brisanje koje još čeka
   useEffect(() => () => flushDelete(), []) // eslint-disable-line react-hooks/exhaustive-deps

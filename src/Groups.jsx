@@ -82,7 +82,11 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
     load()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
-    return () => document.removeEventListener('visibilitychange', onVisible)
+    const channel = onMembersJoin('home-popisi', load)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible)
+      supabase.removeChannel(channel)
+    }
   }, [load])
 
   async function create(e) {
@@ -240,7 +244,7 @@ function GroupList({ user, onOpen, onNotice }) {
   const [newName, setNewName] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
+  const load = useCallback(() => {
     supabase
       .from('groups')
       .select('id, name, owner_id, group_members(count)')
@@ -250,7 +254,13 @@ function GroupList({ user, onOpen, onNotice }) {
         if (error) onNotice(errorText(error))
         setGroups(data ?? [])
       })
-  }, [user.id, onNotice])
+  }, [onNotice])
+
+  useEffect(() => {
+    load()
+    const channel = onMembersJoin('home-grupe', load)
+    return () => { supabase.removeChannel(channel) }
+  }, [user.id, load])
 
   async function create(e) {
     e.preventDefault()
@@ -293,6 +303,14 @@ function GroupList({ user, onOpen, onNotice }) {
       </form>
     </>
   )
+}
+
+// Netko je ušao u jednu od mojih grupa ili popisa (RLS šalje samo moje grupe)
+function onMembersJoin(name, fn) {
+  return supabase
+    .channel(name)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_members' }, fn)
+    .subscribe()
 }
 
 function timeLeft(deletedAt) {
