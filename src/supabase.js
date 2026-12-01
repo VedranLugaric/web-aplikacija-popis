@@ -35,3 +35,11 @@ export async function announceMember(userId, text, onNotice) {
   const { data } = await supabase.from('profiles').select('display_name').eq('id', userId).maybeSingle()
   onNotice(text(data?.display_name ?? 'Novi član'))
 }
+
+// Netko je otišao iz grupe (izašao, uklonjen ili obrisao račun): App to javlja preko ovog događaja
+export const MEMBERS_EVENT = 'popis:clanovi'
+export function onMembersChanged(fn) {
+  const handler = (e) => fn(e.detail)
+  window.addEventListener(MEMBERS_EVENT, handler)
+  return () => window.removeEventListener(MEMBERS_EVENT, handler)
+}

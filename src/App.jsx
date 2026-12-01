@@ -4,7 +4,7 @@ import Groups from './Groups.jsx'
 import GroupView from './GroupView.jsx'
 import ListView from './ListView.jsx'
 import * as nav from './nav.js'
-import { errorText, supabase } from './supabase.js'
+import { MEMBERS_EVENT, errorText, supabase } from './supabase.js'
 
 const INVITE_KEY = 'popis:pozivnica'
 const GROUP_KEY = 'popis:grupa'
@@ -150,6 +150,9 @@ export default function App() {
     if (!userId) return
     const channel = supabase
       .channel(`user:${userId}`, { config: { private: true } })
+      .on('broadcast', { event: 'members-changed' }, ({ payload }) => {
+        window.dispatchEvent(new CustomEvent(MEMBERS_EVENT, { detail: payload?.group_id }))
+      })
       .on('broadcast', { event: 'removed' }, ({ payload }) => {
         if (!payload || payload.by === userId) return // sam sam izašao ili obrisao
         const text = !payload.name

@@ -6,7 +6,7 @@ import MoveToGroup from './MoveToGroup.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
-import { IMAGE_BUCKET, errorText, supabase, announceMember } from './supabase.js'
+import { IMAGE_BUCKET, errorText, supabase, announceMember, onMembersChanged } from './supabase.js'
 import Icon from './Icon.jsx'
 
 const ALL = '__svi__'
@@ -94,9 +94,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
+    const offMembers = onMembersChanged((gid) => gid === groupId && load())
     return () => {
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
+      offMembers()
     }
   }, [groupId, listId, load, upsert, user.id, personal, onNotice])
 

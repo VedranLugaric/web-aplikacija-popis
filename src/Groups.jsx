@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { cleanOrphanImages, removeGroup } from './images.js'
 import MoveToGroup from './MoveToGroup.jsx'
 import { BackClose } from './nav.js'
-import { errorText, supabase } from './supabase.js'
+import { errorText, onMembersChanged, supabase } from './supabase.js'
 import Icon, { Mark } from './Icon.jsx'
 import Account from './Account.jsx'
 
@@ -93,9 +93,11 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
     const channel = onMembersJoin('home-popisi', load)
+    const offMembers = onMembersChanged(load)
     return () => {
       document.removeEventListener('visibilitychange', onVisible)
       supabase.removeChannel(channel)
+      offMembers()
     }
   }, [load])
 
@@ -269,7 +271,11 @@ function GroupList({ user, onOpen, onNotice }) {
   useEffect(() => {
     load()
     const channel = onMembersJoin('home-grupe', load)
-    return () => { supabase.removeChannel(channel) }
+    const offMembers = onMembersChanged(load)
+    return () => {
+      supabase.removeChannel(channel)
+      offMembers()
+    }
   }, [user.id, load])
 
   async function create(e) {

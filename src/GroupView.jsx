@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
 import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
-import { announceMember, errorText, supabase } from './supabase.js'
+import { announceMember, errorText, onMembersChanged, supabase } from './supabase.js'
 import Icon from './Icon.jsx'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
@@ -64,9 +64,11 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
+    const offMembers = onMembersChanged((gid) => gid === groupId && load())
     return () => {
       supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onVisible)
+      offMembers()
     }
   }, [groupId, load, user.id, onNotice])
 
