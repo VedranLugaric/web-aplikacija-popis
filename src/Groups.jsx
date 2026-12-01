@@ -6,6 +6,7 @@ import { BackClose } from './nav.js'
 import { errorText, onMembersChanged, supabase } from './supabase.js'
 import Icon, { Mark } from './Icon.jsx'
 import Account from './Account.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
@@ -58,6 +59,7 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
 }
 
 function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
+  const [asking, setAsking] = useState(null) // popis koji čeka potvrdu ✕
   const [moving, setMoving] = useState(null) // { list, members }
   const [lists, setLists] = useState(null)
   const [trash, setTrash] = useState([])
@@ -115,13 +117,12 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
   }
 
   async function remove(l) {
+    setAsking(null)
     if (l.groups.owner_id === user.id) {
-      if (!confirm(`Premjestiti popis "${l.name}" u smeće? Možete ga vratiti u roku od 1 dana.`)) return
       const { error } = await supabase.rpc('trash_list', { lid: l.id })
       if (error) return onNotice(errorText(error))
       onNotice(`Popis "${l.name}" je u smeću.`)
     } else {
-      if (!confirm(`Maknuti popis "${l.name}" iz svojih popisa? Ostali ga i dalje vide.`)) return
       const { error } = await supabase.from('group_members').delete().eq('group_id', l.group_id).eq('user_id', user.id)
       if (error) return onNotice(errorText(error))
       onNotice(`Popis "${l.name}" je maknut.`)
@@ -183,7 +184,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
                 )}
                 <button
                   className="list-delete"
-                  onClick={() => remove(l)}
+                  onClick={() => setAsking(l)}
                   aria-label={mine ? `Premjesti popis ${l.name} u smeće` : `Makni popis ${l.name} iz svojih popisa`}
                 >
                   <Icon name="x" />
@@ -216,6 +217,19 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
             onMoved(g, l)
           }}
           onNotice={onNotice}
+        />
+      )}
+
+      {asking && (
+        <ConfirmDialog
+          danger={asking.groups.owner_id !== user.id}
+          title={asking.groups.owner_id === user.id ? 'Premjestiti u smeće?' : 'Maknuti popis?'}
+          text={asking.groups.owner_id === user.id
+            ? `Popis "${asking.name}" možete vratiti iz smeća u roku od 1 dana.`
+            : `Popis "${asking.name}" nestat će iz vaših popisa. Ostali ga i dalje vide.`}
+          confirmLabel={asking.groups.owner_id === user.id ? 'U smeće' : 'Makni'}
+          onConfirm={() => remove(asking)}
+          onCancel={() => setAsking(null)}
         />
       )}
 

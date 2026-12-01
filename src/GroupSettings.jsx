@@ -9,6 +9,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState(null) // član koji čeka potvrdu uklanjanja
+  const [leaving, setLeaving] = useState(false)
   useBackToClose(onClose)
   const isOwner = group.owner_id === user.id
   const link = `${appUrl()}?pozivnica=${code}`
@@ -83,7 +84,6 @@ export default function GroupSettings({ group, members, user, personal = false, 
   })
 
   const leave = () => run(async () => {
-    if (!confirm(personal ? `Maknuti popis "${group.name}" iz svojih popisa? Ostali ga i dalje vide.` : `Izaći iz grupe "${group.name}"?`)) return
     const { error } = await supabase.from('group_members').delete().eq('group_id', group.id).eq('user_id', user.id)
     if (error) throw error
     onNotice(personal ? 'Popis je maknut iz vaših popisa.' : 'Izašli ste iz grupe.')
@@ -161,13 +161,27 @@ export default function GroupSettings({ group, members, user, personal = false, 
 
         <div className="actions">
           {personal
-            ? !isOwner && <button className="danger" onClick={leave} disabled={busy}>Makni iz mojih popisa</button>
+            ? !isOwner && <button className="danger" onClick={() => setLeaving(true)} disabled={busy}>Makni iz mojih popisa</button>
             : isOwner
               ? <button className="danger" onClick={deleteGroup} disabled={busy}>Obriši grupu</button>
-              : <button className="danger" onClick={leave} disabled={busy}>Izađi iz grupe</button>}
+              : <button className="danger" onClick={() => setLeaving(true)} disabled={busy}>Izađi iz grupe</button>}
           <button className="secondary" onClick={onClose}>Zatvori</button>
         </div>
       </div>
+      {leaving && (
+        <ConfirmDialog
+          danger
+          busy={busy}
+          title={personal ? 'Maknuti popis?' : 'Izaći iz grupe?'}
+          text={personal
+            ? `Popis "${group.name}" nestat će iz vaših popisa. Ostali ga i dalje vide.`
+            : `Više nećete vidjeti grupu "${group.name}" ni njezine popise. Vratiti se možete samo preko nove poveznice.`}
+          confirmLabel={personal ? 'Makni' : 'Izađi'}
+          onConfirm={leave}
+          onCancel={() => setLeaving(false)}
+        />
+      )}
+
       {removing && (
         <ConfirmDialog
           danger

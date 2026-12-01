@@ -8,6 +8,7 @@ import { BackClose } from './nav.js'
 import { randomId } from './storage.js'
 import { IMAGE_BUCKET, errorText, supabase, announceMember, onMembersChanged } from './supabase.js'
 import Icon from './Icon.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
@@ -32,6 +33,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   const [group, setGroup] = useState(null)
   const [share, setShare] = useState(false)
   const [moving, setMoving] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [items, setItems] = useState(null)
   const [filter, setFilter] = useState(ALL)
   const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka
@@ -204,7 +206,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   }
 
   async function clearMarked() {
-    if (!confirm(`Ukloniti označene stavke s popisa (${marked.length})?`)) return
+    setClearing(false)
     const ids = marked.map((i) => i.id)
     setItems((l) => l.filter((i) => !ids.includes(i.id)))
     const { error } = await supabase.from('items').delete().in('id', ids)
@@ -293,7 +295,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
         {canEdit && visible.length > 0 && <p className="swipe-hint">Povucite stavku lijevo ili desno za brisanje.</p>}
 
         {canEdit && marked.length > 0 && (
-          <button className="clear-marked" onClick={clearMarked}>Ukloni označene ({marked.length})</button>
+          <button className="clear-marked" onClick={() => setClearing(true)}>Ukloni označene ({marked.length})</button>
         )}
       </main>
 
@@ -355,6 +357,17 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
             onMoved(g, l)
           }}
           onNotice={onNotice}
+        />
+      )}
+
+      {clearing && (
+        <ConfirmDialog
+          danger
+          title="Ukloniti kupljeno iz košarice?"
+          text={`Kupljene stavke (${marked.length}) bit će obrisane s popisa.`}
+          confirmLabel="Ukloni"
+          onConfirm={clearMarked}
+          onCancel={() => setClearing(false)}
         />
       )}
 
