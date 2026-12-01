@@ -504,3 +504,10 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 
 /* Kartice su listići papira: blago zrno na bijeloj podlozi */
 .item, .group-card, .card, .list-delete, .list-move { background-image: var(--grain); background-size: 180px 180px; }
+
+/* Nekupljene stavke se jače ističu od kupljenih: listić koji lagano leži na papiru */
+.item:not(.bought) {
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 2px rgba(28, 27, 25, .07), 0 6px 16px rgba(28, 27, 25, .06);
+}
+.item:not(.bought) .name { font-size: 1.03rem; color: var(--text); }

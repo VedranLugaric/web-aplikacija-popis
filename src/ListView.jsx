@@ -374,7 +374,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
 // Glatko premještanje stavki kad se promijeni redoslijed (FLIP):
 // zapamti gdje je svaka stavka bila, pa je iz stare pozicije animiraj na novu.
-const MOVE_MS = 600
+const MOVE_MS = 500
 
 function useFlip(ref) {
   const prev = useRef(new Map())
