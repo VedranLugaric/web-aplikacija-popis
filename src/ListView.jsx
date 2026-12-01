@@ -278,7 +278,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
           {visible.map((item, i) => (
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (
-                <li className="bought-heading">
+                <li className="bought-heading" data-flip="bought-heading">
                   <h2>U košarici / kupljeno <span className="bought-count">{marked.length} kom</span></h2>
                 </li>
               )}
@@ -374,21 +374,23 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
 // Glatko premještanje stavki kad se promijeni redoslijed (FLIP):
 // zapamti gdje je svaka stavka bila, pa je iz stare pozicije animiraj na novu.
-const MOVE_MS = 1100
+const MOVE_MS = 850
 
 function useFlip(ref) {
   const prev = useRef(new Map())
   useLayoutEffect(() => {
     const ul = ref.current
     if (!ul) return
-    const rows = [...ul.children].filter((el) => el.dataset.id)
-    const now = new Map(rows.map((el) => [el.dataset.id, [el.offsetLeft, el.offsetTop]]))
+    // Stavke i naslov košarice (nazubljeni rub) pomiču se zajedno
+    const key = (el) => el.dataset.id || el.dataset.flip
+    const rows = [...ul.children].filter(key)
+    const now = new Map(rows.map((el) => [key(el), [el.offsetLeft, el.offsetTop]]))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!reduce) {
       for (const el of rows) {
-        const before = prev.current.get(el.dataset.id)
+        const before = prev.current.get(key(el))
         if (!before) continue
-        const [x, y] = now.get(el.dataset.id)
+        const [x, y] = now.get(key(el))
         const dx = before[0] - x
         const dy = before[1] - y
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
