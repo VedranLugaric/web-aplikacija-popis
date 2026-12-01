@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import GroupSettings from './GroupSettings.jsx'
 import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
 import { announceMember, errorText, onMembersChanged, supabase } from './supabase.js'
 import Icon from './Icon.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import { LEAVE_MS, useFlipLayout, wait } from './flip.js'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -18,6 +19,9 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   const [trash, setTrash] = useState([])
   const [trashOpen, setTrashOpen] = useState(false)
   const [ask, setAsk] = useState(null) // { title, text, label, danger, action }
+  const [leaving, setLeaving] = useState(null) // id popisa koji upravo izlazi
+  const mainRef = useRef(null)
+  useFlipLayout(mainRef)
 
   const load = useCallback(async () => {
     const [g, m, l, t] = await Promise.all([
@@ -82,10 +86,17 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   }
 
   async function trashList(list) {
+    // Kartica prvo izađe, a ostale zatim kliznu na novo mjesto
+    setLeaving(list.id)
+    await wait(LEAVE_MS)
     const { error } = await supabase.rpc('trash_list', { lid: list.id })
-    if (error) return onNotice(errorText(error))
+    if (error) {
+      setLeaving(null)
+      return onNotice(errorText(error))
+    }
     onNotice(`Popis "${list.name}" je u smeću.`)
-    load()
+    await load()
+    setLeaving(null) // da vraćeni popis opet bude vidljiv
   }
 
   async function restore(list) {
@@ -127,7 +138,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         </button>
       </header>
 
-      <main className="split">
+      <main className="split" ref={mainRef}>
         {lists === null ? (
           <p className="loading">Učitavanje…</p>
         ) : lists.length === 0 ? (
@@ -137,7 +148,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
             {lists.map((l) => {
               const open = l.items[0]?.count ?? 0
               return (
-                <li key={l.id} className="list-row">
+                <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
                   <button className="group-card" onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
                     <span className="group-meta">{open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}</span>
@@ -153,7 +164,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
 
         {/* Obrazac tek kad je popis učitan, da se pojavi odmah na svom mjestu i ne skače */}
         {lists !== null && (
-          <form className="card form new-group" onSubmit={create}>
+          <form className="card form new-group" onSubmit={create} data-flip="form">
             <h2>Novi popis</h2>
             <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Tjedna kupovina, Roštilj…" maxLength={60} />
             <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
@@ -161,7 +172,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         )}
         {/* Smeće je uvijek na samom dnu stranice, ispod obrasca (pojavi se kad je lista učitana, da ne skače) */}
         {lists !== null && (
-          <button className="trash-btn" onClick={() => setTrashOpen(true)}>
+          <button className="trash-btn" onClick={() => setTrashOpen(true)} data-flip="trash">
             <Icon name="trash" size={18} /> Smeće {trash.length > 0 && <span className="num">{trash.length}</span>}
           </button>
         )}
