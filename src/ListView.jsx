@@ -389,7 +389,11 @@ function useMasonry(ref) {
     if (!ul) return
     const grid = getComputedStyle(ul).display === 'grid'
     for (const li of ul.children) {
-      li.style.gridRowEnd = grid ? `span ${Math.ceil((li.offsetHeight + MASONRY_GAP) / MASONRY_ROW)}` : ''
+      if (!grid) { li.style.gridRowEnd = ''; continue }
+      // Vanjski razmaci (npr. iznad naslova košarice) zauzimaju mjesto u mreži, pa se broje u visinu
+      const cs = getComputedStyle(li)
+      const h = li.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)
+      li.style.gridRowEnd = `span ${Math.ceil((h + MASONRY_GAP) / MASONRY_ROW)}`
     }
   }, [ref])
 
