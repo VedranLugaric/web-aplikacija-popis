@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import ItemForm from './ItemForm.jsx'
 import { cleanOrphanImages, removeImages, useImageUrl } from './images.js'
 import { BackClose } from './nav.js'
@@ -246,7 +246,16 @@ export default function ListView({ groupId, listId, user, onBack, onNotice }) {
         ) : null}
 
         <ul className="list" ref={listRef}>
-          {visible.map((item) => <Item key={item.id} item={item} {...itemProps} />)}
+          {visible.map((item, i) => (
+            <Fragment key={item.id}>
+              {item.bought && !visible[i - 1]?.bought && (
+                <li className="bought-heading">
+                  <h2>🛒 U košarici / kupljeno <span className="bought-count">{marked.length}</span></h2>
+                </li>
+              )}
+              <Item item={item} {...itemProps} />
+            </Fragment>
+          ))}
         </ul>
 
         {visible.length > 0 && <p className="swipe-hint">Povucite stavku lijevo ili desno za brisanje.</p>}

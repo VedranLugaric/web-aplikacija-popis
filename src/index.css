@@ -141,6 +141,12 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   padding: 7px 12px; border-radius: 99px; font-size: .9rem; flex: none;
 }
 .header-btn.back { background: none; font-size: 2rem; line-height: 1; padding: 0 12px 4px 0; }
+.bought-heading { margin-top: 22px; padding: 12px 4px 2px; border-top: 2px dashed #c9d0cc; }
+.bought-heading h2 {
+  margin: 0; font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); display: flex; align-items: center; gap: 8px;
+}
+.bought-count { background: #e3e7e5; color: #4d5652; border-radius: 999px; padding: 1px 8px; font-size: .75rem; letter-spacing: 0; }
 .sub-count { font-size: .85rem; color: var(--muted); margin: 2px 4px 10px; }
 
 /* ---------- Grupe ---------- */
