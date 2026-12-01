@@ -270,7 +270,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
           <p className="empty-small">Nema stavki za ovaj dućan.</p>
         ) : null}
 
-        <ul className="list" ref={listRef}>
+        <ul className="list items-list" ref={listRef}>
           {visible.map((item, i) => (
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (
@@ -290,7 +290,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
         )}
       </main>
 
-      {canEdit && <button className="fab" onClick={() => setEditing(newItemDefaults)} aria-label="Dodaj stavku" disabled={!list}>+</button>}
+      {canEdit && <button className="fab" onClick={() => setEditing(newItemDefaults)} aria-label="Dodaj stavku" disabled={!list}><span aria-hidden="true">+</span><span className="fab-label">Dodaj stavku</span></button>}
 
       {editing && canEdit && (
         <ItemForm
@@ -378,15 +378,18 @@ function useFlip(ref) {
     const ul = ref.current
     if (!ul) return
     const rows = [...ul.children].filter((el) => el.dataset.id)
-    const now = new Map(rows.map((el) => [el.dataset.id, el.offsetTop]))
+    const now = new Map(rows.map((el) => [el.dataset.id, [el.offsetLeft, el.offsetTop]]))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!reduce) {
       for (const el of rows) {
         const before = prev.current.get(el.dataset.id)
-        const delta = before === undefined ? 0 : before - now.get(el.dataset.id)
-        if (Math.abs(delta) < 1) continue
+        if (!before) continue
+        const [x, y] = now.get(el.dataset.id)
+        const dx = before[0] - x
+        const dy = before[1] - y
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
         el.animate(
-          [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0)' }],
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
           { duration: MOVE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
         )
       }

@@ -376,3 +376,95 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 @keyframes dialog-fade { from { opacity: 0; } }
 @keyframes dialog-pop { from { opacity: 0; transform: scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .dialog, .dialog-backdrop { animation: none; } }
+
+/* =====================================================================
+   Veći ekrani (tablet, laptop, monitor). Osnova je dizajn za mobitel;
+   ovdje se samo dodaje više prostora, stupci i ponašanje za miš.
+   ===================================================================== */
+.fab-label { display: none; }
+
+@media (min-width: 768px) {
+  .app { max-width: 760px; padding-bottom: 120px; }
+  /* Zeleno zaglavlje preko cijele širine ekrana, sadržaj ostaje poravnat */
+  header {
+    box-shadow: 0 0 0 100vmax var(--green); clip-path: inset(0 -100vmax);
+    padding-left: 8px; padding-right: 8px;
+  }
+  header h1 { font-size: 1.4rem; }
+  main { padding: 20px 8px; }
+
+  /* Grupe i popisi u dva stupca */
+  .list.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .group-card { padding: 18px 18px; min-height: 76px; }
+
+  /* Donji paneli postaju prozori u sredini ekrana */
+  .sheet-backdrop { align-items: center; padding: 24px; }
+  .sheet {
+    max-width: 540px; max-height: 86dvh; border-radius: 20px;
+    padding: 24px 22px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+    animation: sheet-pop .2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes sheet-pop { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+
+  .fab { right: max(24px, calc(50% - 380px + 16px)); bottom: 28px; }
+  .toast { bottom: 32px; }
+
+  /* Prijava kao kartica na sredini */
+  .auth { max-width: 440px; margin: 0 auto; padding-top: 10vh; }
+  .auth .form { box-shadow: 0 10px 30px rgba(0, 0, 0, .06); padding: 24px 22px; }
+}
+
+@media (min-width: 1024px) {
+  .app { max-width: 1100px; }
+  main { padding: 28px 16px; }
+  header { padding-left: 16px; padding-right: 16px; }
+
+  /* Početni ekran i grupa: popisi lijevo, obrazac za novi desno */
+  main.split {
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 32px; row-gap: 0; align-items: start;
+  }
+  main.split > * { grid-column: 1; }
+  main.split > .new-group {
+    grid-column: 2; grid-row: 1 / span 30; margin-top: 0; position: sticky; top: 96px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+  }
+  main.split .tabs { max-width: 420px; }
+  main.split .loading { margin-top: 12vh; }
+
+  /* Stavke popisa u dva stupca; naslov "U košarici" preko cijele širine */
+  .items-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; align-items: start; }
+  .items-list .bought-heading { grid-column: 1 / -1; }
+  .chips { margin: 0 0 16px; padding: 2px 0 4px; flex-wrap: wrap; overflow: visible; }
+
+  /* Gumb za novu stavku s natpisom */
+  .fab {
+    width: auto; height: 54px; padding: 0 24px 0 18px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 8px; font-size: 1.6rem;
+    right: max(24px, calc(50% - 550px + 16px)); bottom: 32px;
+  }
+  .fab-label { display: inline; font-size: 1rem; font-weight: 600; }
+}
+
+/* Miš: povratna informacija pri prelasku i bez uputa za povlačenje prstom */
+@media (hover: hover) and (pointer: fine) {
+  .group-card, .list-delete, .list-move, .chip, .store-opt, .mark, .fab, .header-btn,
+  .primary, .secondary, .danger, .remove-member, .clear-marked { transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s, filter .15s; }
+  .group-card:hover { border-color: #c9d6cf; box-shadow: 0 6px 18px rgba(0, 0, 0, .07); transform: translateY(-1px); }
+  .group-card:hover .chevron { color: var(--green); }
+  .item:hover { border-color: #c9d6cf; box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
+  .item.bought:hover { box-shadow: none; }
+  .mark:hover { border-color: var(--green); color: var(--green); }
+  .item.bought .mark:hover { color: #fff; }
+  .list-delete:hover { background: #fdecea; border-color: #f1c4bf; color: var(--danger); }
+  .list-move:hover { background: var(--green-light); border-color: #b9dcc8; }
+  .chip:not(.active):hover, .store-opt:not(.selected):hover { border-color: var(--green); color: var(--green); }
+  .primary:not(:disabled):hover { filter: brightness(1.1); }
+  .secondary:not(:disabled):hover, .clear-marked:hover { background: #f1f4f2; }
+  .danger:not(:disabled):hover, .remove-member:not(:disabled):hover { background: #fdecea; }
+  .danger-solid:not(:disabled):hover { filter: brightness(1.08); }
+  .header-btn:not(.back):hover { background: rgba(255, 255, 255, .25); }
+  .fab:hover { filter: brightness(1.1); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+  .text-btn:hover, .trash-link:hover { text-decoration: underline; }
+  .tabs button:not(.active):hover { color: var(--text); }
+  .swipe-hint { display: none; }
+}

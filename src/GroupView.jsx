@@ -124,13 +124,13 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
         </button>
       </header>
 
-      <main>
+      <main className="split">
         {lists === null ? (
           <p className="loading">Učitavanje…</p>
         ) : lists.length === 0 ? (
           <p className="empty-small">Grupa još nema popis. Napravite prvi ispod.</p>
         ) : (
-          <ul className="list">
+          <ul className="list cards">
             {lists.map((l) => {
               const open = l.items[0]?.count ?? 0
               return (
