@@ -10,6 +10,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
   const [copied, setCopied] = useState(false)
   const [removing, setRemoving] = useState(null) // član koji čeka potvrdu uklanjanja
   const [leaving, setLeaving] = useState(false)
+  const [ask, setAsk] = useState(null) // { title, text, label, danger, action }
   useBackToClose(onClose)
   const isOwner = group.owner_id === user.id
   const link = `${appUrl()}?pozivnica=${code}`
@@ -40,7 +41,6 @@ export default function GroupSettings({ group, members, user, personal = false, 
   }
 
   const regenerate = () => run(async () => {
-    if (!confirm('Napraviti novu pozivnicu? Stare poveznice više neće raditi (postojeći članovi ostaju).')) return
     const { data, error } = await supabase.rpc('regenerate_invite', { gid: group.id })
     if (error) throw error
     setCode(data)
@@ -91,7 +91,6 @@ export default function GroupSettings({ group, members, user, personal = false, 
   })
 
   const deleteGroup = () => run(async () => {
-    if (!confirm(`Trajno obrisati grupu "${group.name}" i cijeli njezin popis? Ovo se ne može poništiti.`)) return
     const bucket = supabase.storage.from(IMAGE_BUCKET)
     const { data: files } = await bucket.list(group.id, { limit: 1000 })
     if (files?.length) await bucket.remove(files.map((f) => `${group.id}/${f.name}`))
@@ -120,7 +119,7 @@ export default function GroupSettings({ group, members, user, personal = false, 
             </button>
             <button className="primary small" onClick={share}>Podijeli</button>
           </div>
-          {isOwner && <button className="text-btn" onClick={regenerate} disabled={busy}>Poništi staru i napravi novu poveznicu</button>}
+          {isOwner && <button className="text-btn" onClick={() => setAsk({ title: 'Napraviti novu poveznicu?', text: 'Stare poveznice više neće raditi. Postojeći članovi ostaju u grupi.', label: 'Napravi novu', action: regenerate })} disabled={busy}>Poništi staru i napravi novu poveznicu</button>}
         </section>
 
         <section>
@@ -163,11 +162,23 @@ export default function GroupSettings({ group, members, user, personal = false, 
           {personal
             ? !isOwner && <button className="danger" onClick={() => setLeaving(true)} disabled={busy}>Makni iz mojih popisa</button>
             : isOwner
-              ? <button className="danger" onClick={deleteGroup} disabled={busy}>Obriši grupu</button>
+              ? <button className="danger" onClick={() => setAsk({ title: 'Trajno obrisati grupu?', text: `Grupa "${group.name}" i svi njezini popisi bit će obrisani zajedno sa slikama. Ovo se ne može poništiti.`, label: 'Obriši grupu', danger: true, action: deleteGroup })} disabled={busy}>Obriši grupu</button>
               : <button className="danger" onClick={() => setLeaving(true)} disabled={busy}>Izađi iz grupe</button>}
           <button className="secondary" onClick={onClose}>Zatvori</button>
         </div>
       </div>
+      {ask && (
+        <ConfirmDialog
+          danger={ask.danger}
+          busy={busy}
+          title={ask.title}
+          text={ask.text}
+          confirmLabel={ask.label}
+          onConfirm={() => { setAsk(null); ask.action() }}
+          onCancel={() => setAsk(null)}
+        />
+      )}
+
       {leaving && (
         <ConfirmDialog
           danger

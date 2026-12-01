@@ -60,6 +60,7 @@ export default function Groups({ user, onOpen, onOpenList, onMoved, onNotice }) 
 
 function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
   const [asking, setAsking] = useState(null) // popis koji čeka potvrdu ✕
+  const [purging, setPurging] = useState(null) // popis iz smeća koji čeka trajno brisanje
   const [moving, setMoving] = useState(null) // { list, members }
   const [lists, setLists] = useState(null)
   const [trash, setTrash] = useState([])
@@ -145,7 +146,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
   }
 
   async function deleteNow(l) {
-    if (!confirm(`Trajno obrisati popis "${l.name}"? Ovo se ne može poništiti.`)) return
+    setPurging(null)
     const error = await removeGroup(l.group_id)
     if (error) return onNotice(errorText(error))
     load()
@@ -233,6 +234,17 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
         />
       )}
 
+      {purging && (
+        <ConfirmDialog
+          danger
+          title="Trajno obrisati popis?"
+          text={`Popis "${purging.name}" bit će obrisan zajedno sa slikama. Ovo se ne može poništiti.`}
+          confirmLabel="Obriši"
+          onConfirm={() => deleteNow(purging)}
+          onCancel={() => setPurging(null)}
+        />
+      )}
+
       {trashOpen && (
         <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>
           <BackClose onClose={() => setTrashOpen(false)} />
@@ -251,7 +263,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice }) {
                     </span>
                     <span className="trash-actions">
                       <button className="text-btn" onClick={() => restore(l)}>Vrati</button>
-                      <button className="link" onClick={() => deleteNow(l)}>Obriši</button>
+                      <button className="link" onClick={() => setPurging(l)}>Obriši</button>
                     </span>
                   </li>
                 ))}

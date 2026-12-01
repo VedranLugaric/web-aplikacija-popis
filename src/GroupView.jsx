@@ -4,6 +4,7 @@ import { cleanOrphanImages, removeImages } from './images.js'
 import { BackClose } from './nav.js'
 import { announceMember, errorText, onMembersChanged, supabase } from './supabase.js'
 import Icon from './Icon.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -16,6 +17,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   const [settings, setSettings] = useState(false)
   const [trash, setTrash] = useState([])
   const [trashOpen, setTrashOpen] = useState(false)
+  const [ask, setAsk] = useState(null) // { title, text, label, danger, action }
 
   const load = useCallback(async () => {
     const [g, m, l, t] = await Promise.all([
@@ -80,7 +82,6 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   }
 
   async function trashList(list) {
-    if (!confirm(`Premjestiti popis "${list.name}" u smeće? Možete ga vratiti u roku od 1 dana.`)) return
     const { error } = await supabase.rpc('trash_list', { lid: list.id })
     if (error) return onNotice(errorText(error))
     onNotice(`Popis "${list.name}" je u smeću.`)
@@ -95,7 +96,6 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   }
 
   async function deleteNow(list) {
-    if (!confirm(`Trajno obrisati popis "${list.name}"? Ovo se ne može poništiti.`)) return
     const error = await purge([list.id])
     if (error) return onNotice(errorText(error))
     load()
@@ -143,7 +143,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
                     <span className="group-meta">{open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}</span>
                     <Icon name="chevron-right" className="chevron" />
                   </button>
-                  <button className="list-delete" onClick={() => trashList(l)} aria-label={`Premjesti popis ${l.name} u smeće`}><Icon name="x" /></button>
+                  <button className="list-delete" onClick={() => setAsk({ title: 'Premjestiti u smeće?', text: `Popis "${l.name}" možete vratiti iz smeća u roku od 1 dana.`, label: 'U smeće', action: () => trashList(l) })} aria-label={`Premjesti popis ${l.name} u smeće`}><Icon name="x" /></button>
                 </li>
               )
             })}
@@ -160,6 +160,17 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
           <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
         </form>
       </main>
+
+      {ask && (
+        <ConfirmDialog
+          danger={ask.danger}
+          title={ask.title}
+          text={ask.text}
+          confirmLabel={ask.label}
+          onConfirm={() => { setAsk(null); ask.action() }}
+          onCancel={() => setAsk(null)}
+        />
+      )}
 
       {trashOpen && (
         <div className="sheet-backdrop" onClick={() => setTrashOpen(false)}>
@@ -179,7 +190,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
                     </span>
                     <span className="trash-actions">
                       <button className="text-btn" onClick={() => restore(l)}>Vrati</button>
-                      <button className="link" onClick={() => deleteNow(l)}>Obriši</button>
+                      <button className="link" onClick={() => setAsk({ title: 'Trajno obrisati popis?', text: `Popis "${l.name}" bit će obrisan zajedno sa slikama. Ovo se ne može poništiti.`, label: 'Obriši', danger: true, action: () => deleteNow(l) })}>Obriši</button>
                     </span>
                   </li>
                 ))}
