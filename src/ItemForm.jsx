@@ -15,7 +15,7 @@ const EMPTY = { name: '', description: '', quantity: '', store: '', price: '', d
 export default function ItemForm({ initial, general, usedStores = [], onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
-    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '', due_date: f.due_date ?? '', price: f.price != null ? Number(f.price).toFixed(2).replace('.', ',') : '' }
+    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '', due_date: f.due_date ?? '', price: f.price != null && f.price !== '' ? Number(f.price).toFixed(2).replace('.', ',') : '' }
   })
   // Ponuđeni dućani: poznati + oni koje je grupa već upisala na ovaj popis
   const options = [...STORES, ...usedStores.filter((s) => !STORES.includes(s)).sort((a, b) => a.localeCompare(b, 'hr'))]
