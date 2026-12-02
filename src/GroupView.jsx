@@ -152,7 +152,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
               const open = l.items[0]?.count ?? 0
               return (
                 <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
-                  <button className="group-card" onClick={() => onOpenList(l.id)}>
+                  <button className={`group-card ${l.kind}`} onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
                     <span className="group-meta">{openText(l.kind, open)}</span>
                     <Icon name="chevron-right" className="chevron" />

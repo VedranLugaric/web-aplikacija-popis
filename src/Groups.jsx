@@ -203,7 +203,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
             const mine = l.groups.owner_id === user.id
             return (
               <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
-                <button className="group-card" onClick={() => onOpenList(l.group_id, l.id)}>
+                <button className={`group-card ${l.kind}`} onClick={() => onOpenList(l.group_id, l.id)}>
                   <span className="group-name">{l.name}</span>
                   <span className="group-meta">
                     {openText(l.kind, open)}

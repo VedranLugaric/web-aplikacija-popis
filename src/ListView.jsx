@@ -286,7 +286,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
           <p className="empty-small">Nema stavki za ovaj dućan.</p>
         ) : null}
 
-        <ul className="list items-list" ref={listRef}>
+        <ul className={`list items-list${general ? ' general' : ''}`} ref={listRef}>
           {visible.map((item, i) => (
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (

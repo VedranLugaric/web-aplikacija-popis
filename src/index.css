@@ -543,6 +543,12 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   border-color: rgba(28, 27, 25, .2);
   box-shadow: inset 3px 0 0 var(--green), 0 1px 2px rgba(28, 27, 25, .1), 0 8px 20px rgba(28, 27, 25, .09);
 }
+.items-list.general .item:not(.bought) {
+  box-shadow: inset 3px 0 0 var(--text), 0 1px 2px rgba(28, 27, 25, .1), 0 8px 20px rgba(28, 27, 25, .09);
+}
+/* Kartice popisa: isti rub kao stavke – zeleni za kupovinu, crni za općenite */
+.group-card.shopping { box-shadow: inset 3px 0 0 var(--green); }
+.group-card.general { box-shadow: inset 3px 0 0 var(--text); }
 .item:not(.bought) .name { font-size: 1.03rem; color: var(--text); }
 
 /* Prijelaz među ekranima (početna → grupa → popis i natrag) */
