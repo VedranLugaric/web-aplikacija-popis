@@ -486,10 +486,15 @@ function useFlip(ref) {
         const dx = before[0] - x
         const dy = before[1] - y
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
-        el.animate(
+        const anim = el.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
           { duration: MOVE_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)" } // simetrično: jednako ubrzava i usporava
         )
+        // Stavka koja ide gore (npr. vraćena iz košarice) prelazi preko naslova košarice, ne ispod njega
+        if (dy > 0) {
+          el.style.zIndex = '1'
+          anim.onfinish = anim.oncancel = () => { el.style.zIndex = '' }
+        }
       }
     }
     prev.current = now
