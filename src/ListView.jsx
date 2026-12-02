@@ -644,6 +644,7 @@ function Item({ item, filteredOut, names, general, readOnly, onToggle, onEdit, o
           <div className="name">
             {item.name}
             {item.quantity && <span className="qty">{/^\d+([.,]\d+)?$/.test(item.quantity.trim()) ? `${item.quantity.trim()} kom` : item.quantity}</span>}
+            {item.quantity && item.price != null && <span className="qty" aria-hidden="true">|</span>}
             {item.price != null && <span className="qty price">{formatPrice(item.price)} / kom</span>}
           </div>
           {item.description && <div className="desc">{item.description}</div>}
