@@ -621,5 +621,8 @@ main.split { position: relative; } /* položaji za klizanje mjere se prema sadr�
 .list.enter > li.list-row.leaving { animation-delay: 0s; }
 @keyframes card-out { to { opacity: 0; transform: scale(.96); } }
 .fade-in { animation: fade-in .3s ease-out; }
+/* stavka koja ne pripada odabranom dućanu: izblijedi, pa se ostale preslože */
+.items-list > li.filter-out { animation: card-out .22s cubic-bezier(0.55, 0, 0.75, 0.2) forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .items-list > li.filter-out { animation: none; opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .list > .list-row.leaving { animation: none; opacity: 0; } }

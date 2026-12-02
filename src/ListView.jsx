@@ -9,6 +9,7 @@ import { randomId } from './storage.js'
 import { IMAGE_BUCKET, errorText, supabase, announceMember, onMembersChanged } from './supabase.js'
 import Icon from './Icon.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import { LEAVE_MS } from './flip.js'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
@@ -40,7 +41,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   const [moving, setMoving] = useState(false)
   const [clearing, setClearing] = useState(false)
   const [items, setItems] = useState(null)
-  const [filter, setFilter] = useState(ALL)
+  const [filter, setFilter] = useState(ALL) // prikazani dućan
+  const [want, setWant] = useState(ALL) // odabrani dućan (stavke koje ne pripadaju prvo odigraju izlaz)
+  const [going, setGoing] = useState([]) // id-evi stavki koje upravo izlaze
+  const filterTimer = useRef(null)
+  useEffect(() => () => clearTimeout(filterTimer.current), [])
   const [editing, setEditing] = useState(null) // null = zatvoreno, {} = nova stavka
   const [menu, setMenu] = useState(false)
   const [preview, setPreview] = useState(null)
@@ -125,10 +130,26 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   }, [shown])
 
   useEffect(() => {
-    if (filter !== ALL && !storeChips.some((c) => c.key === filter)) setFilter(ALL)
-  }, [storeChips, filter])
+    const gone = (f) => f !== ALL && !storeChips.some((c) => c.key === f)
+    if (gone(filter) || gone(want)) {
+      clearTimeout(filterTimer.current)
+      setGoing([])
+      setFilter(ALL)
+      setWant(ALL)
+    }
+  }, [storeChips, filter, want])
 
-  const visible = shown.filter((i) => (filter === ALL ? true : filter === NONE ? !i.store : i.store === filter))
+  const ofStore = (f) => (i) => (f === ALL ? true : f === NONE ? !i.store : i.store === f)
+  const visible = shown.filter(ofStore(filter))
+
+  function pickFilter(f) {
+    clearTimeout(filterTimer.current)
+    setWant(f)
+    const out = visible.filter((i) => !ofStore(f)(i)).map((i) => i.id)
+    setGoing(out)
+    if (!out.length) return setFilter(f)
+    filterTimer.current = setTimeout(() => { setGoing([]); setFilter(f) }, LEAVE_MS)
+  }
   const marked = visible.filter((i) => i.bought)
   const openTotal = shown.filter((i) => !i.bought).length
 
@@ -253,7 +274,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   const general = list?.kind === 'general'
 
   const itemProps = { names, general, readOnly: !canEdit, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
-  const newItemDefaults = filter !== ALL && filter !== NONE ? { store: filter } : {}
+  const newItemDefaults = want !== ALL && want !== NONE ? { store: want } : {}
 
   return (
     <>
@@ -269,9 +290,9 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
         {storeChips.length > 0 && (
           <div className="chips" role="group" aria-label="Filtriraj po dućanu">
-            <button className={`chip${filter === ALL ? ' active' : ''}`} onClick={() => setFilter(ALL)}>Svi</button>
+            <button className={`chip${want === ALL ? ' active' : ''}`} onClick={() => pickFilter(ALL)}>Svi</button>
             {storeChips.map((c) => (
-              <button key={c.key} className={`chip${filter === c.key ? ' active' : ''}`} onClick={() => setFilter(c.key)}>
+              <button key={c.key} className={`chip${want === c.key ? ' active' : ''}`} onClick={() => pickFilter(c.key)}>
                 {c.label}{c.count > 0 && <span className="chip-count">{c.count}</span>}
               </button>
             ))}
@@ -283,18 +304,18 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
         ) : shown.length === 0 ? (
           <p className="empty">Popis je prazan.{canEdit && <><br />Dodajte prvu stavku gumbom +.</>}</p>
         ) : visible.length === 0 ? (
-          <p className="empty-small">Nema stavki za ovaj dućan.</p>
+          <p className="empty-small fade-in">Nema stavki za ovaj dućan.</p>
         ) : null}
 
         <ul className={`list items-list${general ? ' general' : ''}`} ref={listRef}>
           {visible.map((item, i) => (
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (
-                <li className="bought-heading" data-flip="bought-heading">
+                <li className={`bought-heading${marked.every((m) => going.includes(m.id)) ? ' filter-out' : ''}`} data-flip="bought-heading">
                   <h2>{general ? 'Odrađeno' : 'U košarici / kupljeno'} <span className="bought-count">{marked.length}{general ? '' : ' kom'}</span></h2>
                 </li>
               )}
-              <Item item={item} {...itemProps} />
+              <Item item={item} filteredOut={going.includes(item.id)} {...itemProps} />
             </Fragment>
           ))}
         </ul>
@@ -473,6 +494,7 @@ const REVEAL_STAGGER = 70
 
 function useReveal(ref) {
   const seen = useRef(new Set())
+  const els = useRef(new WeakSet()) // već obrađeni elementi; nov element s poznatim id-em = vraćen filtrom
   const observer = useRef(null)
 
   useEffect(() => () => {
@@ -513,7 +535,9 @@ function useReveal(ref) {
     rows.forEach((el, i) => {
       el.dataset.side = i % 2 ? 'right' : 'left'
       const id = el.dataset.id
-      if (seen.current.has(id)) {
+      const fresh = !els.current.has(el)
+      els.current.add(el)
+      if (seen.current.has(id) && !fresh) {
         // još neotkrivena (npr. nakon ponovnog pokretanja promatrača)
         if (el.style.opacity === '0') observer.current ? observer.current.observe(el) : (el.style.opacity = '')
         return
@@ -533,7 +557,7 @@ function useReveal(ref) {
 
 const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
 
-function Item({ item, names, general, readOnly, onToggle, onEdit, onRemove, onPreview }) {
+function Item({ item, filteredOut, names, general, readOnly, onToggle, onEdit, onRemove, onPreview }) {
   const imageUrl = useImageUrl(item.image_path)
   const author = names[item.created_by]
   const [dx, setDx] = useState(0)
@@ -585,7 +609,7 @@ function Item({ item, names, general, readOnly, onToggle, onEdit, onRemove, onPr
   const side = dx > 0 ? 'left' : 'right'
 
   return (
-    <li data-id={item.id} className={`swipe-row swipe-${side}${dx ? " swiping" : ""}`}>
+    <li data-id={item.id} className={`swipe-row swipe-${side}${dx ? " swiping" : ""}${filteredOut ? ' filter-out' : ''}`}>
       <span className="swipe-label" aria-hidden="true">Obriši</span>
       <div
         className={`item${item.bought ? ' bought' : ''}`}
