@@ -6,6 +6,7 @@ import { announceMember, errorText, onMembersChanged, supabase } from './supabas
 import Icon from './Icon.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { LEAVE_MS, useFlipLayout, wait } from './flip.js'
+import { KindPicker, openText } from './ListKind.jsx'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -14,6 +15,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   const [members, setMembers] = useState([])
   const [lists, setLists] = useState(null)
   const [newName, setNewName] = useState('')
+  const [newKind, setNewKind] = useState('shopping')
   const [busy, setBusy] = useState(false)
   const [settings, setSettings] = useState(false)
   const [trash, setTrash] = useState([])
@@ -29,7 +31,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
       supabase.from('group_members').select('user_id, role, profiles(display_name)').eq('group_id', groupId),
       supabase
         .from('lists')
-        .select('id, name, items(count)')
+        .select('id, name, kind, items(count)')
         .eq('group_id', groupId)
         .eq('items.bought', false)
         .is('deleted_at', null)
@@ -119,12 +121,13 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
     setBusy(true)
     const { data, error } = await supabase
       .from('lists')
-      .insert({ group_id: groupId, name, created_by: user.id })
+      .insert({ group_id: groupId, name, kind: newKind, created_by: user.id })
       .select('id')
       .single()
     setBusy(false)
     if (error) return onNotice(errorText(error))
     setNewName('')
+    setNewKind('shopping')
     onOpenList(data.id)
   }
 
@@ -151,7 +154,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
                 <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
                   <button className="group-card" onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
-                    <span className="group-meta">{open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}</span>
+                    <span className="group-meta">{openText(l.kind, open)}</span>
                     <Icon name="chevron-right" className="chevron" />
                   </button>
                   <button className="list-delete" onClick={() => setAsk({ title: 'Premjestiti u smeće?', text: `Popis "${l.name}" možete vratiti iz smeća u roku od 1 dana.`, label: 'U smeće', action: () => trashList(l) })} aria-label={`Premjesti popis ${l.name} u smeće`}><Icon name="x" /></button>
@@ -167,6 +170,7 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
           <form className="card form new-group" onSubmit={create} data-flip="form">
             <h2>Novi popis</h2>
             <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Tjedna kupovina, Roštilj…" maxLength={60} />
+            <KindPicker value={newKind} onChange={setNewKind} />
             <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
           </form>
         )}

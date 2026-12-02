@@ -8,6 +8,7 @@ import Icon, { Mark } from './Icon.jsx'
 import Account from './Account.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { LEAVE_MS, useFlipLayout, wait } from './flip.js'
+import { KindPicker, openText } from './ListKind.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
@@ -97,13 +98,14 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
   const [trash, setTrash] = useState([])
   const [trashOpen, setTrashOpen] = useState(false)
   const [newName, setNewName] = useState('')
+  const [newKind, setNewKind] = useState('shopping')
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     const [l, empty] = await Promise.all([
       supabase
         .from('lists')
-        .select('id, name, group_id, deleted_at, items(count), groups!inner(kind, owner_id, group_members(count))')
+        .select('id, name, kind, group_id, deleted_at, items(count), groups!inner(kind, owner_id, group_members(count))')
         .eq('groups.kind', 'personal')
         .eq('items.bought', false)
         .order('created_at'),
@@ -140,11 +142,12 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
     const name = newName.trim()
     if (!name) return
     setBusy(true)
-    const { data: lid, error } = await supabase.rpc('create_personal_list', { list_name: name })
+    const { data: lid, error } = await supabase.rpc('create_personal_list', { list_name: name, list_kind: newKind })
     const row = !error && (await supabase.from('lists').select('group_id').eq('id', lid).single()).data
     setBusy(false)
     if (error || !row) return onNotice(errorText(error))
     setNewName('')
+    setNewKind('shopping')
     onOpenList(row.group_id, lid)
   }
 
@@ -203,7 +206,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
                 <button className="group-card" onClick={() => onOpenList(l.group_id, l.id)}>
                   <span className="group-name">{l.name}</span>
                   <span className="group-meta">
-                    {open === 0 ? 'Sve kupljeno' : `${open} za kupiti`}
+                    {openText(l.kind, open)}
                     {!mine ? ' · podijeljen s vama' : people > 1 ? ` · podijeljen (${people - 1})` : ''}
                   </span>
                   <Icon name="chevron-right" className="chevron" />
@@ -236,6 +239,7 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
         <form className="card form new-group" onSubmit={create} data-flip="form-popisi">
           <h2>Novi popis</h2>
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="npr. Moja kupovina, Ljekarna…" maxLength={60} />
+          <KindPicker value={newKind} onChange={setNewKind} />
           <button className="primary" disabled={busy || !newName.trim()}>{busy ? 'Pričekajte…' : 'Napravi popis'}</button>
         </form>
       )}

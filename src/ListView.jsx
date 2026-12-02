@@ -20,6 +20,10 @@ const expired = (i) => i.bought && i.bought_at && new Date(i.bought_at).getTime(
 
 const time = (t) => (t ? Date.parse(t) : 0)
 
+// Rok stavke (općeniti popis) je datum "YYYY-MM-DD" po lokalnom kalendaru
+const today = () => new Date().toLocaleDateString('sv') // sv = format YYYY-MM-DD
+const formatDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('hr-HR')
+
 // Neoznačene: najnovije gore; označene na kraju, redom kako su označene
 function byOrder(a, b) {
   if (a.bought !== b.bought) return a.bought ? 1 : -1
@@ -55,7 +59,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
   const load = useCallback(async () => {
     const [l, m, it, g] = await Promise.all([
-      supabase.from('lists').select('id, name, group_id, deleted_at').eq('id', listId).maybeSingle(),
+      supabase.from('lists').select('id, name, kind, group_id, deleted_at').eq('id', listId).maybeSingle(),
       supabase.from('group_members').select('user_id, role, can_edit, profiles(display_name)').eq('group_id', groupId),
       supabase.from('items').select('*').eq('list_id', listId).order('sort_at', { ascending: false }),
       personal ? supabase.from('groups').select('id, name, owner_id, invite_code').eq('id', groupId).maybeSingle() : { data: null },
@@ -246,7 +250,9 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   const me = members.find((m) => m.user_id === user.id)
   const canEdit = !personal || canTrash || !!me?.can_edit
 
-  const itemProps = { names, readOnly: !canEdit, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
+  const general = list?.kind === 'general'
+
+  const itemProps = { names, general, readOnly: !canEdit, onToggle: toggle, onEdit: setEditing, onRemove: remove, onPreview: setPreview }
   const newItemDefaults = filter !== ALL && filter !== NONE ? { store: filter } : {}
 
   return (
@@ -258,7 +264,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
       </header>
 
       <main>
-        <div className="sub-count"><span className="num">{openTotal}</span> za kupiti</div>
+        <div className="sub-count"><span className="num">{openTotal}</span> {general ? 'za odraditi' : 'za kupiti'}</div>
         {list && !canEdit && <p className="readonly-note"><Icon name="eye" size={16} /> Ovaj popis možete samo gledati. Vlasnik vam može dopustiti uređivanje.</p>}
 
         {storeChips.length > 0 && (
@@ -285,7 +291,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
             <Fragment key={item.id}>
               {item.bought && !visible[i - 1]?.bought && (
                 <li className="bought-heading" data-flip="bought-heading">
-                  <h2>U košarici / kupljeno <span className="bought-count">{marked.length} kom</span></h2>
+                  <h2>{general ? 'Odrađeno' : 'U košarici / kupljeno'} <span className="bought-count">{marked.length}{general ? '' : ' kom'}</span></h2>
                 </li>
               )}
               <Item item={item} {...itemProps} />
@@ -305,6 +311,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
       {editing && canEdit && (
         <ItemForm
           initial={editing}
+          general={general}
           usedStores={[...new Set((items ?? []).map((i) => i.store).filter(Boolean))]}
           onSave={save}
           onDelete={editing.id ? () => remove(editing) : null}
@@ -364,8 +371,8 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
       {clearing && (
         <ConfirmDialog
           danger
-          title="Ukloniti kupljeno iz košarice?"
-          text={`Kupljene stavke (${marked.length}) bit će obrisane s popisa.`}
+          title={general ? 'Ukloniti odrađene stavke?' : 'Ukloniti kupljeno iz košarice?'}
+          text={`${general ? 'Odrađene' : 'Kupljene'} stavke (${marked.length}) bit će obrisane s popisa.`}
           confirmLabel="Ukloni"
           onConfirm={clearMarked}
           onCancel={() => setClearing(false)}
@@ -526,7 +533,7 @@ function useReveal(ref) {
 
 const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
 
-function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) {
+function Item({ item, names, general, readOnly, onToggle, onEdit, onRemove, onPreview }) {
   const imageUrl = useImageUrl(item.image_path)
   const author = names[item.created_by]
   const [dx, setDx] = useState(0)
@@ -598,8 +605,13 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
             {item.quantity && <span className="qty">{item.quantity}</span>}
           </div>
           {item.description && <div className="desc">{item.description}</div>}
-          {(item.store || author) && (
+          {(item.store || author || item.due_date) && (
             <div className="meta">
+              {item.due_date && (
+                <span className={!item.bought && item.due_date < today() ? 'overdue' : undefined}>
+                  <Icon name="calendar" size={14} /> do {formatDate(item.due_date)}
+                </span>
+              )}
               {item.store && <span><Icon name="pin" size={14} /> {item.store}</span>}
               {author && <span><Icon name="user" size={14} /> {author}</span>}
             </div>
@@ -618,7 +630,7 @@ function Item({ item, names, readOnly, onToggle, onEdit, onRemove, onPreview }) 
           onClick={() => onToggle(item)}
           disabled={readOnly}
           aria-pressed={item.bought}
-          aria-label={item.bought ? `Odznači ${item.name}` : `Označi ${item.name} kao uzeto`}
+          aria-label={item.bought ? `Odznači ${item.name}` : `Označi ${item.name} kao ${general ? 'odrađeno' : 'uzeto'}`}
         >
           <Icon name="check" size={20} />
         </button>

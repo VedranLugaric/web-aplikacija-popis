@@ -135,6 +135,7 @@ main { padding: 16px 12px; }
   color: var(--text); background: var(--paper); resize: vertical;
 }
 .sheet input:focus, .sheet textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+.sheet input[type="date"] { min-height: 44px; text-align: left; -webkit-appearance: none; appearance: none; }
 .row { display: flex; gap: 10px; }
 
 
@@ -241,6 +242,7 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 /* ---------- Stavke ---------- */
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--muted); margin-top: 4px; }
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.meta .overdue { color: var(--danger); }
 .img-placeholder { background: var(--raised); border-radius: 10px; width: 96px; height: 96px; }
 .thumb.img-placeholder { width: 44px; height: 44px; }
 
@@ -306,6 +308,9 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   background: #fff; color: var(--text); font-size: .9rem; white-space: nowrap;
 }
 .chip.active { background: var(--text); border-color: var(--text); color: #fff; }
+/* Kategorija u obrascu za novi popis */
+.chips.kind-picker { margin: 0; padding: 0; overflow: visible; }
+.kind-picker .chip { flex: 1; justify-content: center; }
 .chip-count { font-family: var(--mono); font-size: .78rem; font-variant-numeric: tabular-nums; opacity: .7; }
 
 .menu-btn { width: 100%; min-height: 48px; padding: 12px; border-radius: 10px; font-weight: 500; font-size: 1rem; }

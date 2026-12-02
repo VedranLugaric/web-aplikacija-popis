@@ -8,12 +8,13 @@ import Icon from './Icon.jsx'
 
 const OTHER = '__ostalo__'
 
-const EMPTY = { name: '', description: '', quantity: '', store: '', image_path: null }
+const EMPTY = { name: '', description: '', quantity: '', store: '', due_date: '', image_path: null }
 
-export default function ItemForm({ initial, usedStores = [], onSave, onDelete, onCancel }) {
+// general = općeniti popis: umjesto količine i dućana ima rok
+export default function ItemForm({ initial, general, usedStores = [], onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
-    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '' }
+    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '', due_date: f.due_date ?? '' }
   })
   // Ponuđeni dućani: poznati + oni koje je grupa već upisala na ovaj popis
   const options = [...STORES, ...usedStores.filter((s) => !STORES.includes(s)).sort((a, b) => a.localeCompare(b, 'hr'))]
@@ -69,14 +70,11 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
     setBusy(true)
     setError('')
     try {
+      const common = { id: form.id, name: form.name.trim(), description: form.description.trim() || null }
       await onSave(
-        {
-          id: form.id,
-          name: form.name.trim(),
-          description: form.description.trim() || null,
-          quantity: form.quantity.trim() || null,
-          store: storeName(form.store, options),
-        },
+        general
+          ? { ...common, due_date: form.due_date || null }
+          : { ...common, quantity: form.quantity.trim() || null, store: storeName(form.store, options) },
         { newImage, removed }
       )
     } catch (err) {
@@ -95,7 +93,7 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
           <input
             value={form.name}
             onChange={(e) => { set('name')(e); setError('') }}
-            placeholder="npr. Mlijeko"
+            placeholder={general ? 'npr. Platiti režije' : 'npr. Mlijeko'}
             maxLength={100}
             autoFocus={!form.id}
           />
@@ -103,10 +101,17 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
 
         <label>
           Opis
-          <textarea value={form.description} onChange={set('description')} rows={2} maxLength={500} placeholder="npr. 2,8 % m.m." />
+          <textarea value={form.description} onChange={set('description')} rows={2} maxLength={500} placeholder={general ? 'Detalji, napomene…' : 'npr. 2,8 % m.m.'} />
         </label>
 
-        <div className="row">
+        {general && (
+          <label>
+            Rok
+            <input type="date" value={form.due_date} onChange={set('due_date')} />
+          </label>
+        )}
+
+        {!general && <div className="row">
           <label>
             Količina
             <input value={form.quantity} onChange={set('quantity')} maxLength={50} placeholder="npr. 2 kom" />
@@ -124,9 +129,9 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
               <svg className="store-caret" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
           </label>
-        </div>
+        </div>}
 
-        {storeOpen && (
+        {!general && storeOpen && (
           <div id="store-panel" className="store-panel" role="listbox" aria-label="Dućan" ref={panelRef}>
             {['', ...options, ...(form.store && !custom && !options.includes(form.store) ? [form.store] : []), OTHER].map((v) => {
               const selected = v === OTHER ? custom : !custom && form.store === v
@@ -146,7 +151,7 @@ export default function ItemForm({ initial, usedStores = [], onSave, onDelete, o
           </div>
         )}
 
-        {custom && (
+        {!general && custom && (
           <label>
             Naziv dućana
             <input value={form.store} onChange={set('store')} maxLength={60} placeholder="npr. Pekara Mlinar" autoFocus />
