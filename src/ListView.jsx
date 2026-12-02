@@ -644,7 +644,7 @@ function Item({ item, filteredOut, names, general, readOnly, onToggle, onEdit, o
           <div className="name">
             {item.name}
             {item.quantity && <span className="qty">{item.quantity}</span>}
-            {item.price != null && <span className="qty price">{formatPrice(item.price)}</span>}
+            {item.price != null && <span className="qty price">{formatPrice(item.price)} / kom</span>}
           </div>
           {item.description && <div className="desc">{item.description}</div>}
           {(item.store || author || item.due_date) && (
