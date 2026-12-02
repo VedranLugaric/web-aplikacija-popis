@@ -23,8 +23,6 @@ const expired = (i) => i.bought && i.bought_at && new Date(i.bought_at).getTime(
 // Općeniti popis: odrađeno starije od 7 dana briše se tek uz potvrdu; "Odustani" odgađa upit za 1 dan
 const DAY = 864e5
 const stale = (i) => i.bought && i.bought_at && Date.parse(i.bought_at) < Date.now() - 7 * DAY
-const snoozeKey = (id) => `odgoda-brisanja:${id}` // shortcut: odgoda se pamti po uređaju, ne po korisniku
-const snoozed = (id) => Number(localStorage.getItem(snoozeKey(id))) > Date.now()
 
 const time = (t) => (t ? Date.parse(t) : 0)
 
@@ -71,11 +69,12 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   )
 
   const load = useCallback(async () => {
-    const [l, m, it, g] = await Promise.all([
+    const [l, m, it, g, s] = await Promise.all([
       supabase.from('lists').select('id, name, kind, group_id, deleted_at').eq('id', listId).maybeSingle(),
       supabase.from('group_members').select('user_id, role, can_edit, profiles(display_name)').eq('group_id', groupId),
       supabase.from('items').select('*').eq('list_id', listId).order('sort_at', { ascending: false }),
       personal ? supabase.from('groups').select('id, name, owner_id, invite_code').eq('id', groupId).maybeSingle() : { data: null },
+      supabase.from('cleanup_snooze').select('until').eq('list_id', listId).maybeSingle(), // RLS: samo moja odgoda
     ])
     if (!l.error && (!l.data || l.data.deleted_at)) {
       onNotice(l.data ? 'Popis je premješten u smeće.' : 'Popis više ne postoji.')
@@ -89,7 +88,8 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
     const general = l.data.kind === 'general'
     const old = general ? [] : it.data.filter(expired)
     setItems(it.data.filter((i) => !old.includes(i)))
-    const due = general && !snoozed(listId) ? it.data.filter(stale) : []
+    const snoozed = Date.parse(s.data?.until) > Date.now()
+    const due = general && !snoozed ? it.data.filter(stale) : []
     setAskStale(due.length ? due : null)
     if (old.length) {
       // Baza ih briše i sama (svaki puni sat provjeri ponoć); ovdje odmah, zajedno sa slikama
@@ -269,9 +269,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
     removeImages(gone.map((i) => i.image_path))
   }
 
-  function snoozeStale() {
-    localStorage.setItem(snoozeKey(listId), String(Date.now() + DAY))
+  async function snoozeStale() {
     setAskStale(null)
+    const { error } = await supabase.from('cleanup_snooze')
+      .upsert({ user_id: user.id, list_id: listId, until: new Date(Date.now() + DAY).toISOString() })
+    if (error) onNotice(errorText(error))
   }
 
   async function rename() {
