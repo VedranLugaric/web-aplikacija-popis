@@ -489,8 +489,8 @@ function useFlip(ref) {
 
 // Stavke elegantno uliječu naizmjence slijeva i zdesna: odmah one vidljive pri
 // otvaranju popisa, a ostale tek kad se do njih skrola.
-const REVEAL_MS = 550
-const REVEAL_STAGGER = 70
+const REVEAL_MS = 450
+const REVEAL_STAGGER = 45
 
 function useReveal(ref) {
   const seen = useRef(new Set())
