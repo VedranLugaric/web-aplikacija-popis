@@ -20,6 +20,12 @@ const lastMidnight = () => new Date().setHours(0, 0, 0, 0)
 
 const expired = (i) => i.bought && i.bought_at && new Date(i.bought_at).getTime() < lastMidnight()
 
+// Općeniti popis: odrađeno starije od 7 dana briše se tek uz potvrdu; "Odustani" odgađa upit za 1 dan
+const DAY = 864e5
+const stale = (i) => i.bought && i.bought_at && Date.parse(i.bought_at) < Date.now() - 7 * DAY
+const snoozeKey = (id) => `odgoda-brisanja:${id}` // shortcut: odgoda se pamti po uređaju, ne po korisniku
+const snoozed = (id) => Number(localStorage.getItem(snoozeKey(id))) > Date.now()
+
 const time = (t) => (t ? Date.parse(t) : 0)
 
 // Rok stavke (općeniti popis) je datum "YYYY-MM-DD" po lokalnom kalendaru
@@ -41,6 +47,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   const [share, setShare] = useState(false)
   const [moving, setMoving] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [askStale, setAskStale] = useState(null) // odrađene stavke starije od 7 dana (općeniti popis)
   const [items, setItems] = useState(null)
   const [filter, setFilter] = useState(ALL) // prikazani dućan
   const [want, setWant] = useState(ALL) // odabrani dućan (stavke koje ne pripadaju prvo odigraju izlaz)
@@ -79,8 +86,11 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
     setNames(Object.fromEntries(m.data.map((x) => [x.user_id, x.profiles?.display_name])))
     setMembers(m.data)
     setGroup(g.data)
-    const old = it.data.filter(expired)
-    setItems(it.data.filter((i) => !expired(i)))
+    const general = l.data.kind === 'general'
+    const old = general ? [] : it.data.filter(expired)
+    setItems(it.data.filter((i) => !old.includes(i)))
+    const due = general && !snoozed(listId) ? it.data.filter(stale) : []
+    setAskStale(due.length ? due : null)
     if (old.length) {
       // Baza ih briše i sama (svaki puni sat provjeri ponoć); ovdje odmah, zajedno sa slikama
       supabase.from('items').delete().in('id', old.map((i) => i.id))
@@ -246,6 +256,24 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
     removeImages(marked.map((i) => i.image_path))
   }
 
+  async function clearStale() {
+    const gone = askStale
+    const ids = gone.map((i) => i.id)
+    setAskStale(null)
+    setItems((l) => l.filter((i) => !ids.includes(i.id)))
+    const { error } = await supabase.from('items').delete().in('id', ids)
+    if (error) {
+      onNotice(errorText(error))
+      return load()
+    }
+    removeImages(gone.map((i) => i.image_path))
+  }
+
+  function snoozeStale() {
+    localStorage.setItem(snoozeKey(listId), String(Date.now() + DAY))
+    setAskStale(null)
+  }
+
   async function rename() {
     setMenu(false)
     const name = prompt('Novi naziv popisa:', list.name)?.trim()
@@ -406,6 +434,17 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
           confirmLabel="Ukloni"
           onConfirm={clearMarked}
           onCancel={() => setClearing(false)}
+        />
+      )}
+
+      {askStale && canEdit && !clearing && (
+        <ConfirmDialog
+          danger
+          title="Ukloniti stare odrađene stavke?"
+          text={`Stavke odrađene prije više od 7 dana (${askStale.length}) bit će obrisane s popisa. Ako odustanete, pitat ćemo vas ponovno za 1 dan.`}
+          confirmLabel="Ukloni"
+          onConfirm={clearStale}
+          onCancel={snoozeStale}
         />
       )}
 
