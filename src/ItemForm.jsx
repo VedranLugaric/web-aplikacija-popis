@@ -5,16 +5,17 @@ import { resizeImage } from './storage.js'
 import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
 import Icon from './Icon.jsx'
+import { parsePrice } from './price.js'
 
 const OTHER = '__ostalo__'
 
-const EMPTY = { name: '', description: '', quantity: '', store: '', due_date: '', image_path: null }
+const EMPTY = { name: '', description: '', quantity: '', store: '', price: '', due_date: '', image_path: null }
 
 // general = općeniti popis: umjesto količine i dućana ima rok
 export default function ItemForm({ initial, general, usedStores = [], onSave, onDelete, onCancel }) {
   const [form, setForm] = useState(() => {
     const f = { ...EMPTY, ...initial }
-    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '', due_date: f.due_date ?? '' }
+    return { ...f, description: f.description ?? '', quantity: f.quantity ?? '', store: f.store ?? '', due_date: f.due_date ?? '', price: f.price != null ? Number(f.price).toFixed(2).replace('.', ',') : '' }
   })
   // Ponuđeni dućani: poznati + oni koje je grupa već upisala na ovaj popis
   const options = [...STORES, ...usedStores.filter((s) => !STORES.includes(s)).sort((a, b) => a.localeCompare(b, 'hr'))]
@@ -67,6 +68,8 @@ export default function ItemForm({ initial, general, usedStores = [], onSave, on
   async function submit(e) {
     e.preventDefault()
     if (!form.name.trim()) return setError('Naziv je obavezan')
+    const price = parsePrice(form.price)
+    if (!general && price === undefined) return setError('Cijena nije ispravna (npr. 2,49)')
     setBusy(true)
     setError('')
     try {
@@ -74,7 +77,7 @@ export default function ItemForm({ initial, general, usedStores = [], onSave, on
       await onSave(
         general
           ? { ...common, due_date: form.due_date || null }
-          : { ...common, quantity: form.quantity.trim() || null, store: storeName(form.store, options) },
+          : { ...common, quantity: form.quantity.trim() || null, store: storeName(form.store, options), price },
         { newImage, removed }
       )
     } catch (err) {
@@ -155,6 +158,13 @@ export default function ItemForm({ initial, general, usedStores = [], onSave, on
           <label>
             Naziv dućana
             <input value={form.store} onChange={set('store')} maxLength={60} placeholder="npr. Pekara Mlinar" autoFocus />
+          </label>
+        )}
+
+        {!general && (
+          <label>
+            Cijena (€)
+            <input value={form.price} onChange={(e) => { set('price')(e); setError('') }} inputMode="decimal" maxLength={12} placeholder="npr. 2,49" />
           </label>
         )}
 

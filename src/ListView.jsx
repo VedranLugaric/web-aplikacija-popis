@@ -10,6 +10,7 @@ import { IMAGE_BUCKET, errorText, supabase, announceMember, onMembersChanged } f
 import Icon from './Icon.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { LEAVE_MS } from './flip.js'
+import { formatPrice, sumPrices } from './price.js'
 
 const ALL = '__svi__'
 const NONE = '__bez__'
@@ -152,6 +153,8 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   }
   const marked = visible.filter((i) => i.bought)
   const openTotal = shown.filter((i) => !i.bought).length
+  // Cijena popisa: sve stavke s upisanom cijenom; cijena košarice: samo označene
+  const priced = shown.filter((i) => i.price != null)
 
   async function save(fields, { newImage, removed }) {
     const old = fields.id ? items.find((i) => i.id === fields.id)?.image_path ?? null : null
@@ -286,6 +289,12 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
 
       <main>
         <div className="sub-count"><span className="num">{openTotal}</span> {general ? 'za odraditi' : 'za kupiti'}</div>
+        {!general && priced.length > 0 && (
+          <div className="price-totals">
+            <div><span>Cijena popisa</span><strong>{formatPrice(sumPrices(priced))}</strong></div>
+            <div><span>Cijena košarice</span><strong>{formatPrice(sumPrices(priced.filter((i) => i.bought)))}</strong></div>
+          </div>
+        )}
         {list && !canEdit && <p className="readonly-note"><Icon name="eye" size={16} /> Ovaj popis možete samo gledati. Vlasnik vam može dopustiti uređivanje.</p>}
 
         {storeChips.length > 0 && (
@@ -627,6 +636,7 @@ function Item({ item, filteredOut, names, general, readOnly, onToggle, onEdit, o
           <div className="name">
             {item.name}
             {item.quantity && <span className="qty">{item.quantity}</span>}
+            {item.price != null && <span className="qty price">{formatPrice(item.price)}</span>}
           </div>
           {item.description && <div className="desc">{item.description}</div>}
           {(item.store || author || item.due_date) && (

@@ -206,6 +206,16 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 .bought-heading h2::after { content: ''; flex: 1; order: 1; border-bottom: 1px dashed var(--border-strong); }
 .bought-count { order: 2; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 400; }
 .sub-count { font-size: .87rem; color: var(--muted); margin: 0 4px 12px; }
+/* Zbroj cijena na vrhu popisa za kupovinu */
+.price-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -4px 0 12px; }
+.price-totals > div {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: #fff var(--grain); background-size: 180px 180px;
+}
+.price-totals span { font-size: .8rem; color: var(--muted); }
+.price-totals strong { font-family: var(--mono); font-weight: 500; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--text); }
+.price-totals > div:last-child strong { color: var(--green); }
+@media (min-width: 768px) { .price-totals { max-width: 480px; } }
 
 /* ---------- Grupe ---------- */
 .tabs {
