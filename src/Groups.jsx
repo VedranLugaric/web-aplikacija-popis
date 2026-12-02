@@ -8,7 +8,7 @@ import Icon, { Mark } from './Icon.jsx'
 import Account from './Account.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { LEAVE_MS, useFlipLayout, wait } from './flip.js'
-import { KindFilter, KindPicker, ofKinds, openText } from './ListKind.jsx'
+import { KindFilter, KindPicker, openText, useKindFilter } from './ListKind.jsx'
 
 const TAB_KEY = 'popis:kartica'
 const TRASH_MS = 24 * 60 * 60 * 1000
@@ -99,7 +99,6 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
   const [trashOpen, setTrashOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newKind, setNewKind] = useState('shopping')
-  const [kinds, setKinds] = useState([]) // filter po vrsti
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
@@ -190,7 +189,8 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
     load()
   }
 
-  const shownLists = (lists ?? []).filter(ofKinds(kinds))
+  const filter = useKindFilter(lists)
+  const shownLists = filter.shown
 
   return (
     <>
@@ -200,15 +200,15 @@ function PersonalLists({ user, onOpenList, onMoved, onNotice, flipRef }) {
         <p className="empty-small">Još nemate svoj popis. Napravite ga ispod – samo je vaš, a možete ga podijeliti s kim želite.</p>
       ) : (
         <>
-        <KindFilter lists={lists} value={kinds} onChange={setKinds} />
-        {shownLists.length === 0 && <p className="empty-small">Nema popisa ove vrste.</p>}
+        <KindFilter lists={lists} value={filter.want} onChange={filter.change} />
+        {shownLists.length === 0 && <p className="empty-small fade-in">Nema popisa ove vrste.</p>}
         <ul className="list cards enter">
           {shownLists.map((l) => {
             const open = l.items[0]?.count ?? 0
             const people = l.groups.group_members[0]?.count ?? 1
             const mine = l.groups.owner_id === user.id
             return (
-              <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
+              <li key={l.id} className={`list-row${leaving === l.id || filter.leaving.includes(l.id) ? ' leaving' : ''}`} data-flip={l.id}>
                 <button className={`group-card ${l.kind}`} onClick={() => onOpenList(l.group_id, l.id)}>
                   <span className="group-name">{l.name}</span>
                   <span className="group-meta">

@@ -1,3 +1,6 @@
+import { useRef, useState } from 'react'
+import { LEAVE_MS } from './flip.js'
+
 // Kategorija popisa: bira se samo pri kreiranju, poslije se ne mijenja
 const KINDS = [['shopping', 'Za kupovinu'], ['general', 'Općenito']]
 
@@ -31,6 +34,23 @@ export function KindFilter({ lists, value, onChange }) {
 }
 
 export const ofKinds = (kinds) => (l) => kinds.length !== 1 || l.kind === kinds[0]
+
+// Stanje filtra: gumbi se označe odmah, a popisi koji nestaju prvo odigraju izlaz (kao pri brisanju)
+export function useKindFilter(lists) {
+  const [want, setWant] = useState([]) // što je označeno
+  const [kinds, setKinds] = useState([]) // što se prikazuje
+  const [leaving, setLeaving] = useState([]) // id-evi popisa koji upravo izlaze
+  const timer = useRef(null)
+  function change(next) {
+    clearTimeout(timer.current)
+    setWant(next)
+    const going = (lists ?? []).filter((l) => ofKinds(kinds)(l) && !ofKinds(next)(l)).map((l) => l.id)
+    setLeaving(going)
+    if (!going.length) return setKinds(next)
+    timer.current = setTimeout(() => { setLeaving([]); setKinds(next) }, LEAVE_MS)
+  }
+  return { want, change, leaving, shown: (lists ?? []).filter(ofKinds(kinds)) }
+}
 
 // Opis na kartici popisa: koliko je još otvoreno
 export function openText(kind, open) {

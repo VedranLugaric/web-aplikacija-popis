@@ -617,5 +617,9 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 /* Popis odlazi u smeće: kartica izblijedi i malo se smanji, zatim ostali kliznu gore (flip.js) */
 main.split { position: relative; } /* položaji za klizanje mjere se prema sadržaju stranice */
 .list > .list-row.leaving { animation: card-out .22s cubic-bezier(0.55, 0, 0.75, 0.2) forwards; pointer-events: none; }
+/* bez kašnjenja iz ulazne animacije (nth-child), inače kasnije kartice nestanu prije kraja izlaza */
+.list.enter > li.list-row.leaving { animation-delay: 0s; }
 @keyframes card-out { to { opacity: 0; transform: scale(.96); } }
+.fade-in { animation: fade-in .3s ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .list > .list-row.leaving { animation: none; opacity: 0; } }

@@ -6,7 +6,7 @@ import { announceMember, errorText, onMembersChanged, supabase } from './supabas
 import Icon from './Icon.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import { LEAVE_MS, useFlipLayout, wait } from './flip.js'
-import { KindFilter, KindPicker, ofKinds, openText } from './ListKind.jsx'
+import { KindFilter, KindPicker, openText, useKindFilter } from './ListKind.jsx'
 
 const TRASH_DAYS_MS = 24 * 60 * 60 * 1000
 
@@ -16,7 +16,6 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
   const [lists, setLists] = useState(null)
   const [newName, setNewName] = useState('')
   const [newKind, setNewKind] = useState('shopping')
-  const [kinds, setKinds] = useState([]) // filter po vrsti
   const [busy, setBusy] = useState(false)
   const [settings, setSettings] = useState(false)
   const [trash, setTrash] = useState([])
@@ -132,7 +131,8 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
     onOpenList(data.id)
   }
 
-  const shownLists = (lists ?? []).filter(ofKinds(kinds))
+  const filter = useKindFilter(lists)
+  const shownLists = filter.shown
 
   return (
     <>
@@ -151,13 +151,13 @@ export default function GroupView({ groupId, user, onBack, onOpenList, onNotice 
           <p className="empty-small">Grupa još nema popis. Napravite prvi ispod.</p>
         ) : (
           <>
-          <KindFilter lists={lists} value={kinds} onChange={setKinds} />
-          {shownLists.length === 0 && <p className="empty-small">Nema popisa ove vrste.</p>}
+          <KindFilter lists={lists} value={filter.want} onChange={filter.change} />
+          {shownLists.length === 0 && <p className="empty-small fade-in">Nema popisa ove vrste.</p>}
           <ul className="list cards enter">
             {shownLists.map((l) => {
               const open = l.items[0]?.count ?? 0
               return (
-                <li key={l.id} className={`list-row${leaving === l.id ? ' leaving' : ''}`} data-flip={l.id}>
+                <li key={l.id} className={`list-row${leaving === l.id || filter.leaving.includes(l.id) ? ' leaving' : ''}`} data-flip={l.id}>
                   <button className={`group-card ${l.kind}`} onClick={() => onOpenList(l.id)}>
                     <span className="group-name">{l.name}</span>
                     <span className="group-meta">{openText(l.kind, open)}</span>
