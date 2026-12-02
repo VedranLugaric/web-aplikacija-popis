@@ -5,7 +5,7 @@ import { resizeImage } from './storage.js'
 import { STORES } from './stores.js'
 import { errorText } from './supabase.js'
 import Icon from './Icon.jsx'
-import { parsePrice } from './price.js'
+import { parsePrice, quantityNumber } from './price.js'
 
 const OTHER = '__ostalo__'
 
@@ -70,6 +70,7 @@ export default function ItemForm({ initial, general, usedStores = [], onSave, on
     if (!form.name.trim()) return setError('Naziv je obavezan')
     const price = parsePrice(form.price)
     if (!general && price === undefined) return setError('Cijena nije ispravna (npr. 2,49)')
+    if (!general && quantityNumber(form.quantity) !== null && quantityNumber(form.quantity) < 1) return setError('Količina ne može biti manja od 1')
     setBusy(true)
     setError('')
     try {
@@ -163,7 +164,7 @@ export default function ItemForm({ initial, general, usedStores = [], onSave, on
 
         {!general && (
           <label>
-            Cijena (€)
+            Cijena po komadu (€)
             <input value={form.price} onChange={(e) => { set('price')(e); setError('') }} inputMode="decimal" maxLength={12} placeholder="npr. 2,49" />
           </label>
         )}
