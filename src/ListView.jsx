@@ -479,6 +479,7 @@ function useFlip(ref) {
     const now = new Map(rows.map((el) => [key(el), [el.offsetLeft, el.offsetTop]]))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!reduce) {
+      let top = null // stavka s najvećim pomakom (označena / vraćena) ide preko svega ostalog
       for (const el of rows) {
         const before = prev.current.get(key(el))
         if (!before) continue
@@ -490,11 +491,13 @@ function useFlip(ref) {
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
           { duration: MOVE_MS, easing: "cubic-bezier(0.65, 0, 0.35, 1)" } // simetrično: jednako ubrzava i usporava
         )
-        // Stavka koja ide gore (npr. vraćena iz košarice) prelazi preko naslova košarice, ne ispod njega
-        if (dy > 0) {
-          el.style.zIndex = '1'
-          anim.onfinish = anim.oncancel = () => { el.style.zIndex = '' }
-        }
+        if (el.dataset.id && (!top || Math.abs(dy) > top.dy)) top = { el, anim, dy: Math.abs(dy) }
+      }
+      // U košaricu ili iz nje: ta stavka prelazi preko naslova košarice i ostalih stavki, ne ispod njih
+      if (top) {
+        const { el, anim } = top
+        el.style.zIndex = '1'
+        anim.onfinish = anim.oncancel = () => { el.style.zIndex = '' }
       }
     }
     prev.current = now
