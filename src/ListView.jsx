@@ -522,7 +522,7 @@ function useReveal(ref) {
       if (reduce || !observer.current) return
       const r = el.getBoundingClientRect()
       if (r.top < window.innerHeight && r.bottom > 0) {
-        play(el, Math.min(n++, 10) * REVEAL_STAGGER)
+        play(el, n++ * REVEAL_STAGGER) // svaka vidljiva stavka jedna za drugom, bez gornje granice
       } else {
         el.style.opacity = '0'
         observer.current.observe(el)
