@@ -618,7 +618,8 @@ function useReveal(ref) {
 
 // Pri skrolanju se stavke u sredini ekrana malo suze, više što se brže skrola.
 // Koristi se svojstvo `scale`, pa se ne sudara s animacijama na `transform`.
-const SQUEEZE_MAX = 0.06 // najviše 6 % uže
+const SQUEEZE_MAX = 0.06 // najviše 6 % uže (dva stupca)
+const SQUEEZE_MAX_PHONE = 0.1 // jedan stupac (mobitel): najviše 10 %
 const SQUEEZE_SPEED = 3 // px/ms pri kojoj je suženje najveće
 
 function useScrollSqueeze(ref) {
@@ -635,11 +636,18 @@ function useScrollSqueeze(ref) {
       lastT = now
       v += (Math.min(speed / SQUEEZE_SPEED, 1) - v) * 0.12 // mekano prati brzinu, bez trzanja
       const mid = window.innerHeight / 2
-      for (const li of ref.current?.children ?? []) {
+      const ul = ref.current
+      const grid = ul && getComputedStyle(ul).display === 'grid'
+      const max = grid ? SQUEEZE_MAX : SQUEEZE_MAX_PHONE
+      for (const li of ul?.children ?? []) {
         const r = li.getBoundingClientRect()
         const near = Math.max(0, 1 - Math.abs(r.top + r.height / 2 - mid) / mid)
-        const s = 1 - SQUEEZE_MAX * v * near * near
-        li.style.scale = s > 0.999 ? '' : `${s} 1`
+        const s = 1 - max * v * near * near
+        const off = s > 0.999
+        li.style.scale = off ? '' : `${s} 1`
+        // Dva stupca: oba se sužavaju prema sredini stranice, a ne svaki prema svojoj sredini
+        const half = grid && li.offsetWidth < ul.clientWidth * 0.75
+        li.style.transformOrigin = off || !half ? '' : li.offsetLeft + li.offsetWidth / 2 < ul.clientWidth / 2 ? 'right center' : 'left center'
       }
       frame = v > 0.002 || speed > 0 ? requestAnimationFrame(tick) : 0
     }
