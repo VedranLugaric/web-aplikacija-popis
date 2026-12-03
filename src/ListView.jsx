@@ -297,6 +297,9 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
   useMasonry(listRef) // prije FLIP-a, da on mjeri već složene položaje
   useFlip(listRef)
   useReveal(listRef)
+  useScrollSqueeze(listRef)
+  const mainRef = useRef(null)
+  useEdgeBounce(mainRef)
 
   // Osobni popis u smeće stavlja samo vlasnik; ostali ga mogu samo napustiti
   const canTrash = !personal || group?.owner_id === user.id
@@ -317,7 +320,7 @@ export default function ListView({ groupId, listId, personal, user, onBack, onMo
         <button className="header-btn" onClick={() => setMenu(true)} disabled={!list} aria-label="Uredi popis"><Icon name="more" size={20} /></button>
       </header>
 
-      <main>
+      <main ref={mainRef}>
         <div className="sub-count"><span className="num">{openTotal}</span> {general ? 'za odraditi' : 'za kupiti'}</div>
         {!general && priced.length > 0 && (
           <div className="price-totals">
@@ -611,6 +614,109 @@ function useReveal(ref) {
       }
     })
   })
+}
+
+// Pri skrolanju se stavke u sredini ekrana malo suze, više što se brže skrola.
+// Koristi se svojstvo `scale`, pa se ne sudara s animacijama na `transform`.
+const SQUEEZE_MAX = 0.06 // najviše 6 % uže
+const SQUEEZE_SPEED = 3 // px/ms pri kojoj je suženje najveće
+
+function useScrollSqueeze(ref) {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let lastY = window.scrollY
+    let lastT = performance.now()
+    let v = 0 // izglađena brzina, 0–1
+    let frame = 0
+    const tick = () => {
+      const now = performance.now()
+      const speed = Math.abs(window.scrollY - lastY) / Math.max(1, now - lastT)
+      lastY = window.scrollY
+      lastT = now
+      v += (Math.min(speed / SQUEEZE_SPEED, 1) - v) * 0.12 // mekano prati brzinu, bez trzanja
+      const mid = window.innerHeight / 2
+      for (const li of ref.current?.children ?? []) {
+        const r = li.getBoundingClientRect()
+        const near = Math.max(0, 1 - Math.abs(r.top + r.height / 2 - mid) / mid)
+        const s = 1 - SQUEEZE_MAX * v * near * near
+        li.style.scale = s > 0.999 ? '' : `${s} 1`
+      }
+      frame = v > 0.002 || speed > 0 ? requestAnimationFrame(tick) : 0
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(tick) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [ref])
+}
+
+// Na vrhu i kraju popisa daljnje povlačenje (prstom ili kotačićem) malo odmakne
+// sadržaj, a on pri puštanju odskoči natrag. Stranica sama ne odskakuje (overscroll-behavior).
+const BOUNCE_MAX = 80 // px
+const BOUNCE_MS = 520
+
+function useEdgeBounce(ref) {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let pull = 0 // koliko je povučeno preko ruba (+ dolje na vrhu, − gore na kraju)
+    let lastY = null
+    let timer = 0
+    let anim = null
+    const atTop = () => window.scrollY <= 0
+    const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1
+    const rubber = (d) => Math.sign(d) * BOUNCE_MAX * (1 - Math.exp(-Math.abs(d) / (BOUNCE_MAX * 2)))
+    const show = () => {
+      const el = ref.current
+      if (!el) return
+      anim?.cancel()
+      el.style.translate = pull ? `0 ${rubber(pull)}px` : ''
+    }
+    const release = () => {
+      const el = ref.current
+      if (!el || !pull) return
+      const from = rubber(pull)
+      pull = 0
+      el.style.translate = ''
+      anim = el.animate([{ translate: `0 ${from}px` }, { translate: '0 0' }],
+        { duration: BOUNCE_MS, easing: 'cubic-bezier(0.34, 1.5, 0.64, 1)' }) // malo preskoči pa se smiri
+    }
+    // Povlačenje se zbraja samo preko ruba; vraćanje prema nuli ne smije prijeći na drugu stranu
+    const add = (d) => {
+      if (!pull && !((d > 0 && atTop()) || (d < 0 && atEnd()))) return
+      const next = pull + d
+      pull = pull && Math.sign(next) !== Math.sign(pull) ? 0 : next
+      show()
+    }
+    const onStart = (e) => { lastY = e.touches[0].clientY }
+    const onMove = (e) => {
+      if (lastY == null || e.touches.length > 1) return
+      const y = e.touches[0].clientY
+      add(y - lastY)
+      lastY = y
+    }
+    const onEnd = () => { lastY = null; release() }
+    const onWheel = (e) => {
+      if (e.ctrlKey) return // zumiranje
+      add(-e.deltaY * 0.5)
+      clearTimeout(timer)
+      timer = setTimeout(release, 140)
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: true })
+    window.addEventListener('touchend', onEnd)
+    window.addEventListener('touchcancel', onEnd)
+    window.addEventListener('wheel', onWheel, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+      window.removeEventListener('wheel', onWheel)
+      clearTimeout(timer)
+    }
+  }, [ref])
 }
 
 const SWIPE_RATIO = 0.35 // koliko širine treba povući za brisanje
