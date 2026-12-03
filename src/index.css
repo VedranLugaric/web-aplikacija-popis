@@ -75,7 +75,7 @@ main { padding: 16px 12px; }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 /* Položaji stavki (animacija premještanja) mjere se prema samom popisu, ne prema ekranu koji upravo uplovljava */
-.items-list { position: relative; }
+.items-list { position: relative; isolation: isolate; }
 
 .item {
   display: flex; align-items: center; gap: 12px;
@@ -192,7 +192,8 @@ header .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   padding: 0 12px; border-radius: 10px; font-size: .93rem; flex: none;
 }
 .header-btn.back { border: none; background: none; padding: 0; margin-left: -6px; width: 36px; justify-content: center; }
-.bought-heading { position: relative; margin-top: 24px; padding: 20px 4px 4px; }
+/* z-index -1: stavke koje se pomiču prelaze preko razdjelnika, ne ispod njega */
+.bought-heading { position: relative; z-index: -1; margin-top: 24px; padding: 20px 4px 4px; }
 /* Otrgnuti rub računa */
 .bought-heading::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px;
